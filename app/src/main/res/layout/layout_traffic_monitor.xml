@@ -58,7 +58,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_back_parent"
-            style="@style/Widget.MaterialComponents.Button.TextButton"
+            style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="36dp"
             android:minHeight="36dp"
@@ -363,7 +363,7 @@
 
                                 <com.google.android.material.chip.Chip
                                     android:id="@+id/chip_sort_traffic"
-                                    style="@style/Widget.MaterialComponents.Chip.Choice"
+                                    style="@style/Widget.Material3.Chip.Filter"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:checked="true"
@@ -371,21 +371,21 @@
 
                                 <com.google.android.material.chip.Chip
                                     android:id="@+id/chip_sort_name"
-                                    style="@style/Widget.MaterialComponents.Chip.Choice"
+                                    style="@style/Widget.Material3.Chip.Filter"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="@string/traffic_monitor_sort_name" />
 
                                 <com.google.android.material.chip.Chip
                                     android:id="@+id/chip_sort_package"
-                                    style="@style/Widget.MaterialComponents.Chip.Choice"
+                                    style="@style/Widget.Material3.Chip.Filter"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="@string/traffic_monitor_sort_package" />
 
                                 <com.google.android.material.chip.Chip
                                     android:id="@+id/chip_sort_uid"
-                                    style="@style/Widget.MaterialComponents.Chip.Choice"
+                                    style="@style/Widget.Material3.Chip.Filter"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="@string/traffic_monitor_sort_uid" />
