@@ -30,7 +30,7 @@
   `.tools/m3gen/gen.mjs`（本地开发工具，不随仓库发布） 生成，覆盖 `primary` / `secondary` / `tertiary`
   / `error` / `surface`（含 5 级容器）/ `outline` / `inverse-*` 共 30+ 角色；每套主题保留自己的
   14 个彩色角色，中性面与错误色全局共享。
-- **主题**：[`themes.xml`](app/src/main/res/values/themes.xml) 重写为 M3 主题族：基类
+- **主题**：[`themes.xml`](../app/src/main/res/values/themes.xml) 重写为 M3 主题族：基类
   `Theme.SagerNet`、21 套配色、对应 21 套对话框主题、`Theme.Start` 启动主题；旧属性
   （`colorMaterial100/300`、`whiteOrTextPrimary` 等）作为令牌别名保留，避免牵动全部页面。
 - **字体**：列表标题/正文/辅助文字全部改为 `?attr/textAppearanceTitleMedium` /
@@ -44,9 +44,9 @@
   `MaterialSwitch`、`MaterialCheckBox`、`Material3.Chip.Filter`、`TextInputLayout.OutlinedBox.Dense`、
   `MaterialAlertDialog`、`NavigationView`、`TabLayout` 均为 M3 组件。
 - **动效**：新增 M3 曲线插值器（emphasized decelerate/accelerate）与对话框、Fragment
-  淡入/位移过渡（[`anim/`](app/src/main/res/anim)、[`interpolator/`](app/src/main/res/interpolator)）。
+  淡入/位移过渡（[`anim/`](../app/src/main/res/anim)、[`interpolator/`](../app/src/main/res/interpolator)）。
 - **动态取色**：设置页新增「动态取色（Material You）」开关，Android 12+ 通过
-  `DynamicColors.applyToActivityIfAvailable()` 叠加壁纸配色（[`ThemedActivity.kt`](app/src/main/java/io/nekohasekai/sagernet/ui/ThemedActivity.kt)）。
+  `DynamicColors.applyToActivityIfAvailable()` 叠加壁纸配色（[`ThemedActivity.kt`](../app/src/main/java/io/nekohasekai/sagernet/ui/ThemedActivity.kt)）。
 
 ## 关键问题
 
@@ -60,7 +60,7 @@
 
 | 项目 | 说明 |
 |------|------|
-| 进度条 | 流量监控的细进度条仍用 `AppCompat.ProgressBar.Horizontal`，但已换成 M3 令牌着色的圆角 `progressDrawable`（[`progress_bar_m3.xml`](app/src/main/res/drawable/progress_bar_m3.xml)），未改控件类以免影响现有 binding。 |
+| 进度条 | 流量监控的细进度条仍用 `AppCompat.ProgressBar.Horizontal`，但已换成 M3 令牌着色的圆角 `progressDrawable`（[`progress_bar_m3.xml`](../app/src/main/res/drawable/progress_bar_m3.xml)），未改控件类以免影响现有 binding。 |
 | 设置页 | AndroidX Preference 没有官方 M3 控件，设置页依赖主题令牌继承 M3 配色，控件形态仍是 AppCompat 偏好项。 |
 | 大屏 | 未加入 840dp+ 的最大内容宽度 / 导航栏（NavRail）；当前按手机与 TV 两种形态设计。 |
 | 动效 | View 体系没有弹簧物理（Expressive spring），使用 M3 缓动曲线 + 时长令牌替代。 |
