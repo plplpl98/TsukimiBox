@@ -1,77 +1,74 @@
-# TsukimiBox 
-- 基于[Nekobox 1.4.2](https://github.com/MatsuriDayo/NekoBoxForAndroid)修改
-- 加入了代理流量监控，不必在Web Dashboard查看，且可持续储存。
-- 支持接管、独立分流并统计 **Root (`UID=0`)** 进程的网络流量（含 TCP、UDP 与 DNS）。
-- Based on a modified version of [Nekobox](https://github.com/MatsuriDayo/NekoBoxForAndroid).
-- Added proxy traffic monitoring, eliminating the need to check the Web Dashboard, with support for persistent data storage.
-- Added support for taking over, routing, and monitoring **Root (`UID=0`)** process network traffic (including TCP, UDP, and DNS).
+# TsukimiBox
 
-sing-box / universal proxy toolchain for Android.
+基于 [NekoBox for Android](https://github.com/MatsuriDayo/NekoBoxForAndroid) 的 sing-box 客户端，内核为 **sing-box 1.14.0-neko-1**，界面使用 Material 3。
 
-一款使用 sing-box 的 Android 通用代理软件.
+> A sing-box Android client based on NekoBox, running sing-box 1.14 with a Material 3 UI.
 
-## Root (`UID=0`) 流量接管 / Root (`UID=0`) Traffic Takeover
+## 特性
 
-* **分应用代理（Per-App Proxy）**：在“分应用代理”列表顶部置顶提供 `Root (UID=0)` 选项。当在代理模式（白名单）下勾选 `Root (UID=0)` 时，应用会自动将 `VpnService` 规则反转为排除未勾选应用（`addDisallowedApplication`），从而突破 Android `PackageManager` 无法直接对无 APK 的 `UID=0` 调用 `addAllowedApplication` 的限制；在绕过模式（黑名单）下勾选时亦会自动反转以绕过 `UID=0` 流量。
-* **强制策略路由（可选 Root 权限）**：在“设置 → 路由设置 → 强制接管 Root (UID=0) 流量”开启后，VPN 启动时会通过 `su` 自动向内核注入高优先级 IPv4/IPv6 策略路由规则（`ip rule pref 9990 uidrange 0-0 fwmark 0x0/0x20000`）指向当前活跃的 `tun` 路由表，并在 VPN 停止时自动清理。
-* **路由分流与流量统计**：支持在自定义路由规则（Route）中选择 `Root (UID=0)` 对其 TCP、UDP 及 DNS 请求（`user_id: [0]`）进行独立分流，并在“流量监控”页面实时显示与持久化统计 `Root (UID=0)` 的代理流量。
+- **sing-box 1.14 内核**：完整迁移到新的 DNS server / inbound rule action / WireGuard endpoint 格式
+- **Root (UID=0) 流量接管**：分应用代理、路由分流（TCP / UDP / DNS）与流量统计（见下节）
+- **流量监控**：按应用、按周期统计并本地持久化，无需 Clash 面板
+- **Android TV**：遥控器 D-pad 焦点导航、TV banner、leanback 入口
+- **Material 3**：M3 主题、圆角卡片、动态取色兼容
 
-* **Per-App Proxy**: Provides a pinned `Root (UID=0)` entry at the top of the Per-App Proxy list. Selecting `Root (UID=0)` in Proxy (whitelist) mode automatically inverts `VpnService` rules to `addDisallowedApplication` for unselected apps so `UID=0` traffic stays inside the TUN interface; selecting it in Bypass (blacklist) mode inverts to `addAllowedApplication` so `UID=0` bypasses the VPN.
-* **Policy Routing Override (Optional Root)**: When "Force Root (UID=0) Traffic Takeover" is enabled under Route Settings, starting the VPN automatically injects high-priority IPv4/IPv6 policy routing rules (`ip rule pref 9990 uidrange 0-0 fwmark 0x0/0x20000`) via `su` into the active `tun` routing table and cleans them up when stopping.
-* **Custom Routing & Traffic Monitoring**: Supports independent routing rules (`user_id: [0]`) for `Root (UID=0)` across TCP, UDP, and DNS queries, and tracks real-time and historical `Root (UID=0)` traffic in the Traffic Monitor.
+## Root (UID=0) 流量接管
 
-## 支持的代理协议 / Supported Proxy Protocols
+- **分应用代理**：列表顶部提供 `Root (UID=0)` 选项；代理模式下自动反转为黑名单（`addDisallowedApplication`）以突破 Android 无法对 UID=0 调用 `addAllowedApplication` 的限制，绕过模式下反之。
+- **策略路由（可选）**：开启「强制接管 Root 流量」后，VPN 建立时通过 `su` 注入 `uidrange 0-0` 的高优先级 `ip rule`，停止时自动清理。
+- **路由与统计**：自定义路由规则支持 `user_id: [0]`，流量监控页可单独查看 Root 的实时与历史流量。
 
-* SOCKS (4/4a/5)
-* HTTP(S)
-* SSH
-* Shadowsocks
-* VMess
-* Trojan
-* VLESS
-* AnyTLS
-* ShadowTLS
-* TUIC
-* Hysteria 1/2
-* WireGuard
-* Trojan-Go (trojan-go-plugin)
-* NaïveProxy (naive-plugin)
-* Mieru (mieru-plugin)
+## 支持协议
 
-请到[NekoBox插件页面](https://matsuridayo.github.io/nb4a-plugin/)下载插件以获得完整的代理支持.
+SOCKS (4/4a/5)、HTTP(S)、SSH、Shadowsocks、VMess、Trojan、VLESS、AnyTLS、ShadowTLS、TUIC、Hysteria 1/2、WireGuard。
+另可通过[插件](https://matsuridayo.github.io/nb4a-plugin/)支持 Trojan-Go、NaïveProxy、Mieru。
 
-Please visit [NekoBox plugin page](https://matsuridayo.github.io/nb4a-plugin/) to download plugins for full proxy
-supports.
+## 支持订阅
 
-## 支持的订阅格式 / Supported Subscription Format
+Shadowsocks / ClashMeta / v2rayN 等常见格式，以及 sing-box outbound 格式（仅解析节点，忽略分流规则）。
 
-* 一些广泛使用的格式 (如 Shadowsocks, ClashMeta 和 v2rayN)
-* sing-box 出站
+## 构建
 
-仅支持解析出站，即节点。分流规则等信息会被忽略。
+云端（推荐，仓库已配置 GitHub Actions，`ubuntu-latest`）：
 
-* Some widely used formats (like Shadowsocks, ClashMeta and v2rayN)
-* sing-box outbound
+1. 在仓库 Secrets 配置 `KEYSTORE_BASE64`、`KEYSTORE_PASS`、`ALIAS_NAME`、`ALIAS_PASS`
+2. Actions → **Build Signed APK** → Run workflow
 
-Only resolving outbound, i.e. nodes, is supported. Information such as diversion rules are ignored.
+本地：
 
-## 已知问题 / Known Problem
+```bash
+# 内核
+bash ./run lib core
+# APK
+./gradlew :app:assembleOssRelease
+```
 
-- 在**中国大陆版本的OriginOS 6**的设备上，可能会出现网络连接失败的问题，目前暂未定位到具体原因。该问题在原项目[Nekobox 1.4.2](https://github.com/MatsuriDayo/NekoBoxForAndroid)上不会出现，若遇到问题，请将侧边栏中的“日志”保存并提交到Issue中，并考虑换用原项目。
+产物位于 `app/build/outputs/apk/oss/release/`。
 
-- On devices running the **Mainland China version of OriginOS 6**, network connection failures may occur, and the exact cause has not yet been identified. This issue does not occur in the original project [Nekobox 1.4.2](https://github.com/MatsuriDayo/NekoBoxForAndroid). If you encounter this issue, please save the "Logs" from the sidebar, submit them in an Issue, and consider switching to the original project.
+## 内核更新
+
+内核版本固定在 `buildScript/lib/core/get_source_env.sh`，完整升级流程（依赖、补丁、API 适配、验证）见 **[docs/CORE_UPDATE.md](docs/CORE_UPDATE.md)**。
+
+## 已知问题
+
+- **OriginOS 6 中国大陆版**设备上可能出现网络连接失败，原因未定位；原版 NekoBox 1.4.2 无此问题。遇到请保存日志提 Issue，或改用原项目。
+- TUN 实现可在设置中切换（gVisor / system / mixed）。VpnService 模式下应用自身被排除在 VPN 外，system/mixed 若出现 TCP 异常请切回 gVisor。
+
+## 目录结构
+
+```
+app/                 Android UI 与配置生成（ConfigBuilder）
+libcore/             Go 内核桥接（gomobile bind）
+buildScript/         内核拉取与构建脚本，patches/ 存放上游补丁
+.github/workflows/   云端构建
+```
 
 ## Credits
 
-Core:
+- Core: [SagerNet/sing-box](https://github.com/SagerNet/sing-box) / [MatsuriDayo/sing-box](https://github.com/MatsuriDayo/sing-box)
+- GUI: [shadowsocks/shadowsocks-android](https://github.com/shadowsocks/shadowsocks-android)、[SagerNet/SagerNet](https://github.com/SagerNet/SagerNet)
+- Web Dashboard: [Yacd-meta](https://github.com/MetaCubeX/Yacd-meta)
 
-- [SagerNet/sing-box](https://github.com/SagerNet/sing-box)
+## License
 
-Android GUI:
-
-- [shadowsocks/shadowsocks-android](https://github.com/shadowsocks/shadowsocks-android)
-- [SagerNet/SagerNet](https://github.com/SagerNet/SagerNet)
-
-Web Dashboard:
-
-- [Yacd-meta](https://github.com/MetaCubeX/Yacd-meta)
+见 [LICENSE](LICENSE)。
