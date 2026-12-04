@@ -22,7 +22,7 @@ import io.nekohasekai.sagernet.fmt.tuic.buildSingBoxOutboundTuicBean
 import io.nekohasekai.sagernet.fmt.v2ray.StandardV2RayBean
 import io.nekohasekai.sagernet.fmt.v2ray.buildSingBoxOutboundStandardV2RayBean
 import io.nekohasekai.sagernet.fmt.wireguard.WireGuardBean
-import io.nekohasekai.sagernet.fmt.wireguard.buildSingBoxOutboundWireguardBean
+import io.nekohasekai.sagernet.fmt.wireguard.buildSingBoxEndpointWireguardBean
 import io.nekohasekai.sagernet.ktx.isIpAddress
 import io.nekohasekai.sagernet.ktx.mkPort
 import io.nekohasekai.sagernet.utils.PackageCache
@@ -270,19 +270,14 @@ fun buildConfig(
                 stack = "gvisor"
                 endpoint_independent_nat = true
                 mtu = DataStore.effectiveTunMtu
-                when (ipv6Mode) {
-                    IPv6Mode.DISABLE -> {
-                        inet4_address = listOf("${VpnService.PRIVATE_VLAN4_CLIENT}/${VpnService.PRIVATE_VLAN4_PREFIX}")
-                    }
-
-                    IPv6Mode.ONLY -> {
-                        inet6_address = listOf(VpnService.PRIVATE_VLAN6_CLIENT + "/126")
-                    }
-
-                    else -> {
-                        inet4_address = listOf("${VpnService.PRIVATE_VLAN4_CLIENT}/${VpnService.PRIVATE_VLAN4_PREFIX}")
-                        inet6_address = listOf(VpnService.PRIVATE_VLAN6_CLIENT + "/126")
-                    }
+                // sing-box 1.10+ merged inet4_address/inet6_address into address
+                address = when (ipv6Mode) {
+                    IPv6Mode.DISABLE -> listOf("${VpnService.PRIVATE_VLAN4_CLIENT}/${VpnService.PRIVATE_VLAN4_PREFIX}")
+                    IPv6Mode.ONLY -> listOf(VpnService.PRIVATE_VLAN6_CLIENT + "/126")
+                    else -> listOf(
+                        "${VpnService.PRIVATE_VLAN4_CLIENT}/${VpnService.PRIVATE_VLAN4_PREFIX}",
+                        VpnService.PRIVATE_VLAN6_CLIENT + "/126"
+                    )
                 }
                 if (isRoot) {
                     auto_route = true
@@ -361,21 +356,20 @@ fun buildConfig(
                         // 172.16.0.0/12 covering 172.19.0.0/30) must NOT be excluded from table 2022,
                         // otherwise LAN router DNS (port 53) bypasses hijack-dns and leaks. Private IP
                         // bypass is handled inside core routing rules after port 53 hijack-dns.
-                        if (ipv6Mode != IPv6Mode.ONLY) {
-                            inet4_route_exclude_address = listOf(
-                                "127.0.0.0/8",
-                                "169.254.0.0/16",
-                                "224.0.0.0/4",
-                                "255.255.255.255/32"
-                            )
-                        }
-                        if (ipv6Mode != IPv6Mode.DISABLE) {
-                            inet6_route_exclude_address = listOf(
-                                "::1/128",
-                                "fe80::/10",
-                                "ff00::/8"
-                            )
-                        }
+                        // sing-box 1.10+ merged inet4/inet6_route_exclude_address into route_exclude_address
+                        val routeExclude = mutableListOf<String>()
+                        if (ipv6Mode != IPv6Mode.ONLY) routeExclude.addAll(listOf(
+                            "127.0.0.0/8",
+                            "169.254.0.0/16",
+                            "224.0.0.0/4",
+                            "255.255.255.255/32"
+                        ))
+                        if (ipv6Mode != IPv6Mode.DISABLE) routeExclude.addAll(listOf(
+                            "::1/128",
+                            "fe80::/10",
+                            "ff00::/8"
+                        ))
+                        if (routeExclude.isNotEmpty()) route_exclude_address = routeExclude
                     }
                 }
             })
@@ -388,6 +382,7 @@ fun buildConfig(
         }
 
         outbounds = mutableListOf()
+        endpoints = mutableListOf()
 
         // init routing object
         route = RouteOptions().apply {
@@ -510,7 +505,7 @@ fun buildConfig(
                             buildSingBoxOutboundShadowsocksBean(bean)
 
                         is WireGuardBean ->
-                            buildSingBoxOutboundWireguardBean(bean)
+                            buildSingBoxEndpointWireguardBean(bean)
 
                         is SSHBean ->
                             buildSingBoxOutboundSSHBean(bean)
@@ -608,7 +603,11 @@ fun buildConfig(
                     }
                 }
 
-                outbounds.add(currentOutbound)
+                if (currentOutbound is Endpoint_WireGuardOptions) {
+                    endpoints.add(currentOutbound)
+                } else {
+                    outbounds.add(currentOutbound)
+                }
                 chainOutbounds.add(currentOutbound)
                 pastOutbound = currentOutbound
                 pastEntity = proxyEntity

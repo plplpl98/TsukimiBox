@@ -113,6 +113,8 @@ public class SingBoxOptions {
 
         public List<SingBoxOption> outbounds;
 
+        public List<SingBoxOption> endpoints;
+
         public RouteOptions route;
 
         public ExperimentalOptions experimental;
@@ -2827,6 +2829,13 @@ public class SingBoxOptions {
 
     public static class Inbound_TunOptions extends Inbound {
 
+        // sing-box 1.10+: merged inet4_address/inet6_address
+        public List<String> address;
+
+        // sing-box 1.10+: merged inet4/inet6_route_exclude_address
+        public List<String> route_exclude_address;
+
+
         public String interface_name;
 
         public Integer mtu;
@@ -3953,6 +3962,46 @@ public class SingBoxOptions {
         public Integer mtu;
 
         public String network;
+
+    }
+
+    // sing-box 1.13+ WireGuard endpoint (replaces the removed wireguard outbound)
+
+    public static class Endpoint_WireGuardOptions extends SingBoxOption {
+
+        public String type;
+
+        public String tag;
+
+        public Boolean system;
+
+        public Integer mtu;
+
+        // Generate note: Listable
+        public List<String> address;
+
+        public String private_key;
+
+        public List<WireGuardPeerOptions> peers;
+
+    }
+
+    public static class WireGuardPeerOptions extends SingBoxOption {
+
+        public String address;
+
+        public Integer port;
+
+        public String public_key;
+
+        public String pre_shared_key;
+
+        // Generate note: Listable
+        public List<String> allowed_ips;
+
+        public Integer persistent_keepalive_interval;
+
+        public List<Integer> reserved;
 
     }
 
