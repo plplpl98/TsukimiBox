@@ -270,9 +270,6 @@ fun buildConfig(
                 stack = "gvisor"
                 endpoint_independent_nat = true
                 mtu = DataStore.effectiveTunMtu
-                domain_strategy = genDomainStrategy(DataStore.resolveDestination)
-                sniff = needSniff
-                sniff_override_destination = needSniffOverride
                 when (ipv6Mode) {
                     IPv6Mode.DISABLE -> {
                         inet4_address = listOf("${VpnService.PRIVATE_VLAN4_CLIENT}/${VpnService.PRIVATE_VLAN4_PREFIX}")
@@ -387,9 +384,6 @@ fun buildConfig(
                 tag = TAG_MIXED
                 listen = bind
                 listen_port = DataStore.mixedPort
-                domain_strategy = genDomainStrategy(DataStore.resolveDestination)
-                sniff = needSniff
-                sniff_override_destination = needSniffOverride
             })
         }
 
@@ -792,6 +786,25 @@ fun buildConfig(
         // 对 rule_set tag 去重
         if (route.rule_set != null) {
             route.rule_set = route.rule_set.distinctBy { it.tag }
+        }
+
+        // sing-box 1.11+ rule actions: legacy inbound sniff/domain_strategy fields were removed in 1.13
+        if (!forTest) {
+            val resolveStrategy = genDomainStrategy(DataStore.resolveDestination)
+            fun addInboundLegacyActions(tag: String) {
+                if (resolveStrategy.isNotEmpty()) route.rules.add(0, Rule_DefaultOptions().apply {
+                    inbound = listOf(tag)
+                    action = "resolve"
+                    strategy = resolveStrategy
+                })
+                if (needSniff) route.rules.add(0, Rule_DefaultOptions().apply {
+                    inbound = listOf(tag)
+                    action = "sniff"
+                    sniffer = listOf("http", "tls", "quic")
+                })
+            }
+            if (isVPN || isRoot) addInboundLegacyActions("tun-in")
+            addInboundLegacyActions(TAG_MIXED)
         }
 
         for (freedom in arrayOf(TAG_DIRECT, TAG_BYPASS)) outbounds.add(Outbound().apply {

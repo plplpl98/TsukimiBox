@@ -4496,6 +4496,13 @@ public class SingBoxOptions {
 
         public String outbound;
 
+        // sniff action
+        // Generate note: Listable
+        public List<String> sniffer;
+
+        // resolve action
+        public String strategy;
+
     }
 
     public static class DNSRule_DefaultOptions extends DNSRule {
