@@ -262,12 +262,14 @@ fun buildConfig(
                 type = "tun"
                 tag = "tun-in"
                 interface_name = if (isRoot) "tun0" else null
-                // In VpnService mode, TsukimiBox excludes itself from VPN to avoid self-looping.
-                // sing-tun's "system" and "mixed" TCP stacks require the app's own UID to route back
-                // through tun0 for SYN-ACKs; otherwise all TUN TCP (incl. DoT/853 & DoH/443) breaks.
-                // In Root mode with auto_redirect, IPv4 TCP is natively redirected by kernel iptables,
-                // while gVisor handles UDP (DNS/QUIC) and IPv6 cleanly without system-stack conflicts.
-                stack = "gvisor"
+                // TUN stack is user selectable (Settings -> TUN implementation), default gVisor.
+                // In VpnService mode the app excludes itself from the VPN, so "system"/"mixed" can
+                // behave differently from gVisor; switch back to gVisor if TUN TCP breaks.
+                stack = when (DataStore.tunImplementation) {
+                    TunImplementation.SYSTEM -> "system"
+                    TunImplementation.MIXED -> "mixed"
+                    else -> "gvisor"
+                }
                 endpoint_independent_nat = true
                 mtu = DataStore.effectiveTunMtu
                 // sing-box 1.10+ merged inet4_address/inet6_address into address

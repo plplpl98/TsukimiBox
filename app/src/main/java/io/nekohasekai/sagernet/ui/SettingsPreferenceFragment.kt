@@ -164,9 +164,8 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
         fun updateModeDependentPreferences(mode: String) {
             rootTrafficTakeover?.isEnabled = mode == Key.MODE_VPN || mode == Key.MODE_ROOT
             appendHttpProxy.isEnabled = mode == Key.MODE_VPN
-            // ConfigBuilder locks TUN stack to gVisor to avoid VpnService self-looping; reflect this in UI.
-            tunImplementation.value = io.nekohasekai.sagernet.TunImplementation.GVISOR.toString()
-            tunImplementation.isEnabled = false
+            // TUN implementation is selectable again (upstream behaviour); changing it reloads the service.
+            tunImplementation.isEnabled = true
         }
         updateModeDependentPreferences(DataStore.serviceMode)
 
