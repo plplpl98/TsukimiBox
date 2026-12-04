@@ -16,6 +16,11 @@ on:
         required: false
         default: true
         type: boolean
+      publish_release:
+        description: "Publish / update the GitHub Release with the built APKs"
+        required: false
+        default: true
+        type: boolean
   push:
     branches:
       - main
@@ -299,6 +304,63 @@ jobs:
         with:
           name: TsukimiBox-Signing-Keystore
           path: keystore_backup/
+
+  publish-release:
+    name: Publish Release
+    needs: build
+    if: github.event_name == 'push' || inputs.publish_release == true
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Resolve Version
+        id: version
+        run: |
+          VERSION=$(tr -d '\r' < nb4a.properties | sed -n 's/^VERSION_NAME=//p')
+          if [ -z "$VERSION" ]; then echo "VERSION_NAME not found"; exit 1; fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Resolved version: $VERSION"
+
+      - name: Download Build Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release_assets
+
+      - name: Collect APKs
+        run: |
+          mkdir -p release_assets/upload
+          VERSION="${{ steps.version.outputs.version }}"
+          find release_assets -name "NekoBox-${VERSION}-*.apk" -exec cp {} release_assets/upload/ \;
+          ls -lh release_assets/upload
+          COUNT=$(ls release_assets/upload/*.apk 2>/dev/null | wc -l)
+          if [ "$COUNT" -lt 4 ]; then echo "Expected at least 4 APKs, got $COUNT"; exit 1; fi
+
+      - name: Generate SHA-256 Checksums
+        working-directory: release_assets/upload
+        run: |
+          sha256sum *.apk > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Create or Update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v${{ steps.version.outputs.version }}"
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "Release $TAG exists, updating assets..."
+          else
+            echo "Creating release $TAG..."
+            gh release create "$TAG" \
+              --target "$GITHUB_SHA" \
+              --title "TsukimiBox ${{ steps.version.outputs.version }}" \
+              --notes-file RELEASE_NOTES.md \
+              --latest
+          fi
+          gh release upload "$TAG" release_assets/upload/*.apk release_assets/upload/SHA256SUMS --clobber
+          echo "Release $TAG updated."
 
   cleanup-cache:
     name: Clean up InstaBox build cache
