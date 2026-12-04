@@ -314,8 +314,6 @@ public class SingBoxOptions {
 
         public Boolean reverse_mapping;
 
-        public DNSFakeIPOptions fakeip;
-
         // Generate note: nested type DNSClientOptions
         public String strategy;
 
@@ -331,9 +329,25 @@ public class SingBoxOptions {
 
     public static class DNSServerOptions extends SingBoxOption {
 
+        public String type;
+
         public String tag;
 
         public String address;
+
+        // New DNS server format (sing-box 1.12+)
+
+        public String server;
+
+        public Integer server_port;
+
+        public String path;
+
+        public String inet4_range;
+
+        public String inet6_range;
+
+        public String domain_resolver;
 
         public String address_resolver;
 
@@ -4485,6 +4499,12 @@ public class SingBoxOptions {
     }
 
     public static class DNSRule_DefaultOptions extends DNSRule {
+
+        // Rule action (sing-box 1.11+): route / predefined / reject / ...
+        public String action;
+
+        // predefined action: response rcode
+        public Integer rcode;
 
         // Generate note: Listable
         public List<String> inbound;

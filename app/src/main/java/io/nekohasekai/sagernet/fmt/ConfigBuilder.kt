@@ -738,8 +738,10 @@ fun buildConfig(
 
                         -2L -> {
                             userDNSRuleList += makeDnsRuleObj().apply {
-                                server = "dns-block"
-                                disable_cache = true
+                                // sing-box 1.14 removed the legacy "rcode://success" DNS server;
+                                // predefined action with rcode 0 is the equivalent empty response.
+                                action = "predefined"
+                                rcode = 0
                             }
                         }
 
@@ -828,35 +830,34 @@ fun buildConfig(
         }
 
         dns.servers.add(DNSServerOptions().apply {
-            address = "rcode://success"
-            tag = "dns-block"
-        })
-
-        dns.servers.add(DNSServerOptions().apply {
-            // Standalone root sing-box binary cannot use "local" on Android (/etc/resolv.conf does not exist).
-            address = if (isRoot && !forTest) resolvedPhysicalDns else "local"
             tag = "dns-local"
-            detour = TAG_DIRECT
+                        // Standalone root sing-box binary cannot use "local" on Android (/etc/resolv.conf does not exist).
+            if (isRoot && !forTest) {
+                applyDnsAddress(resolvedPhysicalDns)
+            } else {
+                type = "local"
+            }
         })
 
         directDNS.firstOrNull().let {
             dns.servers.add(DNSServerOptions().apply {
-                address = it ?: throw Exception("No direct DNS, check your settings!")
+                applyDnsAddress(it ?: throw Exception("No direct DNS, check your settings!"))
                 tag = "dns-direct"
-                detour = TAG_DIRECT
-                address_resolver = "dns-local"
-                strategy = autoDnsDomainStrategy(SingBoxOptionsUtil.domainStrategy(tag))
+                                domain_resolver = "dns-local"
             })
         }
 
         remoteDns.firstOrNull().let {
             // Always use direct DNS for urlTest
             if (!forTest) dns.servers.add(DNSServerOptions().apply {
-                address = it ?: throw Exception("No remote DNS, check your settings!")
+                applyDnsAddress(it ?: throw Exception("No remote DNS, check your settings!"))
                 tag = "dns-remote"
-                address_resolver = "dns-direct"
-                strategy = autoDnsDomainStrategy(SingBoxOptionsUtil.domainStrategy(tag))
+                domain_resolver = "dns-direct"
             })
+        }
+
+        autoDnsDomainStrategy(SingBoxOptionsUtil.domainStrategy("dns-remote"))?.let {
+            dns.strategy = it
         }
 
         dns.final_ = if (forTest) "dns-direct" else "dns-remote"
@@ -897,17 +898,13 @@ fun buildConfig(
             })
             // FakeDNS obj
             if (useFakeDns) {
-                dns.fakeip = DNSFakeIPOptions().apply {
-                    enabled = true
+                dns.servers.add(DNSServerOptions().apply {
+                    type = "fakeip"
+                    tag = "dns-fake"
                     inet4_range = "198.18.0.0/15"
                     if (ipv6Mode != IPv6Mode.DISABLE) {
                         inet6_range = "fc00::/18"
                     }
-                }
-                dns.servers.add(DNSServerOptions().apply {
-                    address = "fakeip"
-                    tag = "dns-fake"
-                    strategy = autoDnsDomainStrategy("")
                 })
                 dns.rules.add(DNSRule_DefaultOptions().apply {
                     inbound = listOf("tun-in")
@@ -944,4 +941,60 @@ fun buildConfig(
         )
     }
 
+}
+
+// Convert legacy DNS address (e.g. https://host/dns-query, tls://1.1.1.1, 8.8.8.8)
+// to the sing-box 1.12+ DNS server format (type + server/server_port/path).
+private fun DNSServerOptions.applyDnsAddress(address: String) {
+    val trimmed = address.trim()
+    if (trimmed.isEmpty()) throw Exception("Empty DNS address")
+    if (trimmed.equals("local", ignoreCase = true)) {
+        type = "local"
+        return
+    }
+    var scheme = ""
+    var rest = trimmed
+    val sep = trimmed.indexOf("://")
+    if (sep > 0) {
+        scheme = trimmed.substring(0, sep).lowercase()
+        rest = trimmed.substring(sep + 3)
+    }
+    when (scheme) {
+        "", "udp" -> type = "udp"
+        "tcp" -> type = "tcp"
+        "tls" -> type = "tls"
+        "quic" -> type = "quic"
+        "https" -> type = "https"
+        "h3" -> type = "h3"
+        else -> throw Exception("Unsupported DNS address: $address")
+    }
+    if (type == "https" || type == "h3") {
+        val slash = rest.indexOf('/')
+        val hostPart = if (slash >= 0) rest.substring(0, slash) else rest
+        path = if (slash >= 0) rest.substring(slash) else "/dns-query"
+        parseDnsHostPort(hostPart)
+    } else {
+        parseDnsHostPort(rest)
+    }
+}
+
+private fun DNSServerOptions.parseDnsHostPort(hostPort: String) {
+    var host = hostPort
+    var port: Int? = null
+    if (host.startsWith("[")) {
+        val end = host.indexOf(']')
+        if (end > 0) {
+            val tail = host.substring(end + 1)
+            if (tail.startsWith(":")) port = tail.substring(1).toIntOrNull()
+            host = host.substring(1, end)
+        }
+    } else {
+        val colon = host.lastIndexOf(':')
+        if (colon > 0 && host.indexOf(':') == colon) {
+            port = host.substring(colon + 1).toIntOrNull()
+            if (port != null) host = host.substring(0, colon)
+        }
+    }
+    server = host
+    server_port = port
 }
