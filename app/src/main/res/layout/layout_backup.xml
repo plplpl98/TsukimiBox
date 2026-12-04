@@ -5,70 +5,62 @@
     android:orientation="vertical"
     android:padding="16dp">
 
-    <Button
+    <com.google.android.material.button.MaterialButton
         android:id="@+id/reset_settings"
-        style="@style/Widget.AppCompat.Button.Colored"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/reset_settings"
-        android:textColor="?whiteOrTextPrimary" />
+        android:text="@string/reset_settings" />
 
-    <CheckBox
+    <com.google.android.material.checkbox.MaterialCheckBox
         android:id="@+id/backup_configurations"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:checked="true"
         android:text="@string/backup_groups_and_configurations"
-        android:textAppearance="?attr/textAppearanceSubtitle2" />
+        android:textAppearance="?attr/textAppearanceTitleSmall" />
 
-    <CheckBox
+    <com.google.android.material.checkbox.MaterialCheckBox
         android:id="@+id/backup_rules"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:checked="true"
         android:text="@string/backup_rules"
-        android:textAppearance="?attr/textAppearanceSubtitle2" />
+        android:textAppearance="?attr/textAppearanceTitleSmall" />
 
 
-    <CheckBox
+    <com.google.android.material.checkbox.MaterialCheckBox
         android:id="@+id/backup_settings"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:checked="true"
         android:text="@string/backup_settings"
-        android:textAppearance="?attr/textAppearanceSubtitle2" />
+        android:textAppearance="?attr/textAppearanceTitleSmall" />
 
-    <Button
+    <com.google.android.material.button.MaterialButton
         android:id="@+id/action_export"
-        style="@style/Widget.AppCompat.Button.Colored"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/action_export"
-        android:textColor="?whiteOrTextPrimary" />
+        android:text="@string/action_export" />
 
-    <Button
+    <com.google.android.material.button.MaterialButton
         android:id="@+id/action_share"
-        style="@style/Widget.AppCompat.Button.Colored"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/share"
-        android:textColor="?whiteOrTextPrimary" />
+        android:text="@string/share" />
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
         android:text="@string/backup_summary"
-        android:textColor="?android:textColorTertiary" />
+        android:textColor="?attr/colorOnSurfaceVariant" />
 
-    <Button
+    <com.google.android.material.button.MaterialButton
         android:id="@+id/action_import_file"
-        style="@style/Widget.AppCompat.Button.Colored"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
-        android:text="@string/action_import_file"
-        android:textColor="?whiteOrTextPrimary" />
+        android:text="@string/action_import_file" />
 
 
 </LinearLayout>

@@ -11,8 +11,10 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import com.google.android.material.appbar.AppBarLayout
+import com.google.android.material.color.DynamicColors
 import com.google.android.material.snackbar.Snackbar
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.utils.Theme
 
 abstract class ThemedActivity : AppCompatActivity {
@@ -30,6 +32,12 @@ abstract class ThemedActivity : AppCompatActivity {
             Theme.applyDialog(this)
         }
         Theme.applyNightTheme()
+
+        // Material You: derive the M3 colour roles from the wallpaper on Android 12+.
+        // Applied after Theme.apply() so the dynamic overlay is not reset by setTheme().
+        if (DataStore.dynamicColor) {
+            DynamicColors.applyToActivityIfAvailable(this)
+        }
 
         super.onCreate(savedInstanceState)
 

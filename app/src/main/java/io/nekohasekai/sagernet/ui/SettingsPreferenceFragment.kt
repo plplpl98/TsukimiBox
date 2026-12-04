@@ -83,6 +83,12 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
             Theme.applyNightTheme()
             true
         }
+        val dynamicColor = findPreference<SwitchPreference>(Key.DYNAMIC_COLOR)
+        dynamicColor?.setOnPreferenceChangeListener { _, newValue ->
+            DataStore.dynamicColor = newValue as Boolean
+            requireActivity().recreate()
+            true
+        }
         val mixedPort = findPreference<EditTextPreference>(Key.MIXED_PORT)!!
         val serviceMode = findPreference<Preference>(Key.SERVICE_MODE)!!
         val allowAccess = findPreference<Preference>(Key.ALLOW_ACCESS)!!

@@ -278,6 +278,8 @@
     <string name="route_warn">在添加自定义规则之前，请确保您已经阅读了文档，否则您将可能无法连接到互联网。</string>
     <string name="lines">%d 行</string>
     <string name="night_mode">夜间模式</string>
+    <string name="dynamic_color">动态取色（Material You）</string>
+    <string name="dynamic_color_summary">在 Android 12 及以上从系统壁纸生成配色，会覆盖主题颜色</string>
     <string name="follow_system">跟随系统</string>
     <string name="enable">启用</string>
     <string name="disable">禁用</string>

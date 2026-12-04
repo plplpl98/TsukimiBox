@@ -14,8 +14,8 @@
         android:gravity="center"
         android:paddingBottom="16dp"
         android:text="@string/app_list_permission_denied"
-        android:textColor="?attr/colorOnBackground"
-        android:textSize="16sp" />
+        android:textAppearance="?attr/textAppearanceBodyMedium"
+        android:textColor="?attr/colorOnSurfaceVariant" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/open_settings"

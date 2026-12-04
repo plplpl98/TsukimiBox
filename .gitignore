@@ -18,3 +18,13 @@ jniLibs/
 
 # submodules
 /external
+
+# local build/tooling scratch (not part of the app)
+/.tools/
+/dist/
+/sing-box/
+/libneko/
+/sb114-go.mod
+release.keystore
+keystore_backup/
+.signing_cache/

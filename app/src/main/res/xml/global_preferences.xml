@@ -20,6 +20,12 @@
             app:key="nightTheme"
             app:title="@string/night_mode"
             app:useSimpleSummaryProvider="true" />
+        <SwitchPreference
+            app:defaultValue="false"
+            app:icon="@drawable/ic_baseline_color_lens_24"
+            app:key="dynamicColor"
+            app:summary="@string/dynamic_color_summary"
+            app:title="@string/dynamic_color" />
         <moe.matsuri.nb4a.ui.SimpleMenuPreference
             app:defaultValue="vpn"
             app:entries="@array/service_modes"

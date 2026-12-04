@@ -16,8 +16,8 @@
         android:id="@+id/traffic_tab"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="?attr/colorPrimary"
-        android:elevation="4dp"
+        android:background="?attr/colorSurface"
+        android:elevation="0dp"
         app:tabIndicatorColor="?attr/tabIndicatorColor"
         app:tabIndicatorFullWidth="false"
         app:tabMode="scrollable"
@@ -30,7 +30,7 @@
         android:id="@+id/breadcrumb_layout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="?attr/colorMaterial100"
+        android:background="?attr/colorSurfaceContainerHigh"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingHorizontal="16dp"
@@ -51,8 +51,8 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:layout_weight="1"
-            android:textAppearance="?attr/textAppearanceBody2"
-            android:textColor="?attr/colorPrimary"
+            android:textAppearance="?attr/textAppearanceBodyMedium"
+            android:textColor="?attr/colorOnSurface"
             android:textStyle="bold"
             tools:text="2026-10-08 09:00 - 12:00" />
 
@@ -60,11 +60,10 @@
             android:id="@+id/btn_back_parent"
             style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
-            android:layout_height="36dp"
-            android:minHeight="36dp"
+            android:layout_height="48dp"
+            android:minHeight="48dp"
             android:paddingHorizontal="8dp"
-            android:text="@string/traffic_monitor_drill_down_back"
-            android:textSize="12sp" />
+            android:text="@string/traffic_monitor_drill_down_back" />
 
     </LinearLayout>
 
@@ -86,9 +85,10 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_margin="12dp"
-                app:cardCornerRadius="12dp"
-                app:cardElevation="2dp"
-                app:strokeWidth="0dp">
+                
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp"
+                style="@style/Widget.SagerNet.Card">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -107,7 +107,7 @@
                             android:layout_height="wrap_content"
                             android:layout_alignParentStart="true"
                             android:text="@string/traffic_monitor_chart_title"
-                            android:textAppearance="?attr/textAppearanceSubtitle1"
+                            android:textAppearance="?attr/textAppearanceTitleMedium"
                             android:textStyle="bold" />
 
                         <TextView
@@ -115,8 +115,8 @@
                             android:layout_height="wrap_content"
                             android:layout_alignParentEnd="true"
                             android:text="@string/traffic_monitor_chart_hint"
-                            android:textAppearance="?attr/textAppearanceCaption"
-                            android:textColor="?android:attr/textColorSecondary" />
+                            android:textAppearance="?attr/textAppearanceBodySmall"
+                            android:textColor="?attr/colorOnSurfaceVariant" />
 
                     </RelativeLayout>
 
@@ -148,9 +148,10 @@
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="12dp"
                 android:layout_marginBottom="12dp"
-                app:cardCornerRadius="10dp"
-                app:cardElevation="1dp"
-                app:strokeWidth="0dp">
+                
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp"
+                style="@style/Widget.SagerNet.Card">
 
                 <com.google.android.material.tabs.TabLayout
                     android:id="@+id/tab_view_switch"
@@ -163,7 +164,7 @@
                     app:tabMode="fixed"
                     app:tabRippleColor="?attr/tabRippleColor"
                     app:tabSelectedTextColor="?attr/colorPrimary"
-                    app:tabTextColor="?android:attr/textColorSecondary" />
+                    app:tabTextColor="?attr/colorOnSurfaceVariant" />
 
             </com.google.android.material.card.MaterialCardView>
 
@@ -181,9 +182,10 @@
                     android:layout_height="wrap_content"
                     android:layout_marginHorizontal="12dp"
                     android:layout_marginBottom="12dp"
-                    app:cardCornerRadius="12dp"
-                    app:cardElevation="2dp"
-                    app:strokeWidth="0dp">
+                    
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp"
+                    style="@style/Widget.SagerNet.Card">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -196,7 +198,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginBottom="12dp"
                             android:text="@string/traffic_monitor_overview_title"
-                            android:textAppearance="?attr/textAppearanceSubtitle1"
+                            android:textAppearance="?attr/textAppearanceTitleMedium"
                             android:textStyle="bold" />
 
                         <LinearLayout
@@ -214,15 +216,15 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="@string/traffic_monitor_total"
-                                    android:textAppearance="?attr/textAppearanceCaption"
-                                    android:textColor="?android:attr/textColorSecondary" />
+                                    android:textAppearance="?attr/textAppearanceBodySmall"
+                                    android:textColor="?attr/colorOnSurfaceVariant" />
 
                                 <TextView
                                     android:id="@+id/tv_total_traffic"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
-                                    android:textAppearance="?attr/textAppearanceHeadline6"
+                                    android:textAppearance="?attr/textAppearanceHeadlineSmall"
                                     android:textColor="?attr/colorPrimary"
                                     android:textStyle="bold"
                                     tools:text="1.24 GB" />
@@ -239,15 +241,15 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="@string/traffic_monitor_download"
-                                    android:textAppearance="?attr/textAppearanceCaption"
-                                    android:textColor="?android:attr/textColorSecondary" />
+                                    android:textAppearance="?attr/textAppearanceBodySmall"
+                                    android:textColor="?attr/colorOnSurfaceVariant" />
 
                                 <TextView
                                     android:id="@+id/tv_rx_traffic"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
-                                    android:textAppearance="?attr/textAppearanceSubtitle1"
+                                    android:textAppearance="?attr/textAppearanceTitleMedium"
                                     android:textStyle="bold"
                                     tools:text="1.02 GB" />
 
@@ -263,15 +265,15 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="@string/traffic_monitor_upload"
-                                    android:textAppearance="?attr/textAppearanceCaption"
-                                    android:textColor="?android:attr/textColorSecondary" />
+                                    android:textAppearance="?attr/textAppearanceBodySmall"
+                                    android:textColor="?attr/colorOnSurfaceVariant" />
 
                                 <TextView
                                     android:id="@+id/tv_tx_traffic"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
-                                    android:textAppearance="?attr/textAppearanceSubtitle1"
+                                    android:textAppearance="?attr/textAppearanceTitleMedium"
                                     android:textStyle="bold"
                                     tools:text="225 MB" />
 
@@ -291,7 +293,7 @@
                     android:layout_marginTop="8dp"
                     android:layout_marginBottom="6dp"
                     android:text="@string/traffic_monitor_breakdown_title"
-                    android:textAppearance="?attr/textAppearanceSubtitle1"
+                    android:textAppearance="?attr/textAppearanceTitleMedium"
                     android:textStyle="bold" />
 
                 <androidx.recyclerview.widget.RecyclerView
@@ -309,8 +311,8 @@
                     android:gravity="center"
                     android:paddingVertical="32dp"
                     android:text="@string/traffic_monitor_empty_hint"
-                    android:textAppearance="?attr/textAppearanceBody2"
-                    android:textColor="?android:attr/textColorSecondary"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:textColor="?attr/colorOnSurfaceVariant"
                     android:visibility="gone" />
 
             </LinearLayout>
@@ -330,9 +332,10 @@
                     android:layout_height="wrap_content"
                     android:layout_marginHorizontal="12dp"
                     android:layout_marginBottom="8dp"
-                    app:cardCornerRadius="10dp"
-                    app:cardElevation="1dp"
-                    app:strokeWidth="0dp">
+                    
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp"
+                    style="@style/Widget.SagerNet.Card">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -346,7 +349,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginBottom="4dp"
                             android:text="@string/traffic_monitor_app_traffic_title"
-                            android:textAppearance="?attr/textAppearanceSubtitle2"
+                            android:textAppearance="?attr/textAppearanceTitleSmall"
                             android:textStyle="bold" />
 
                         <HorizontalScrollView
@@ -413,8 +416,8 @@
                     android:gravity="center"
                     android:paddingVertical="32dp"
                     android:text="@string/traffic_monitor_app_empty"
-                    android:textAppearance="?attr/textAppearanceBody2"
-                    android:textColor="?android:attr/textColorSecondary"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:textColor="?attr/colorOnSurfaceVariant"
                     android:visibility="gone" />
 
             </LinearLayout>

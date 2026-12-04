@@ -341,6 +341,12 @@ class MainActivity : ThemedActivity(),
             binding.fab.hide()
         }
         supportFragmentManager.beginTransaction()
+            .setCustomAnimations(
+                R.anim.m3_fragment_in,
+                R.anim.m3_fragment_out,
+                R.anim.m3_fragment_in,
+                R.anim.m3_fragment_out
+            )
             .replace(R.id.fragment_holder, fragment)
             .commitAllowingStateLoss()
         binding.drawerLayout.closeDrawers()

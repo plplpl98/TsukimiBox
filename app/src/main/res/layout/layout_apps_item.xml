@@ -11,12 +11,13 @@
     android:focusable="true"
     android:focusableInTouchMode="false"
     android:foreground="@drawable/tv_focus_foreground"
-    app:cardElevation="2dp"
+    app:cardElevation="0dp"
     app:cardForegroundColor="@color/tv_focus_fill"
     app:strokeColor="@color/tv_focus_stroke"
     app:strokeWidth="2dp"
     tools:ignore="SelectableText"
-    tools:targetApi="o">
+    tools:targetApi="o"
+    style="@style/Widget.SagerNet.Card">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -50,8 +51,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
-                android:textColor="?android:attr/textColorSecondary"
-                android:textSize="18sp"
+                android:textAppearance="?attr/textAppearanceTitleMedium"
+                android:textColor="?attr/colorOnSurface"
                 tools:text="Package label" />
 
             <TextView
@@ -60,13 +61,13 @@
                 android:layout_height="wrap_content"
                 android:breakStrategy="high_quality"
                 android:ellipsize="end"
-                android:textColor="?android:attr/textColorTertiary"
-                android:textSize="12sp"
+                android:textAppearance="?attr/textAppearanceBodySmall"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 tools:text="com.package.name (10000)" />
 
         </LinearLayout>
 
-        <androidx.appcompat.widget.SwitchCompat
+        <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/itemcheck"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

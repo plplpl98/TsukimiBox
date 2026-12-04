@@ -10,7 +10,14 @@
 - **Root (UID=0) 流量接管**：分应用代理、路由分流（TCP / UDP / DNS）与流量统计（见下节）
 - **流量监控**：按应用、按周期统计并本地持久化，无需 Clash 面板
 - **Android TV**：遥控器 D-pad 焦点导航、TV banner、leanback 入口
-- **Material 3**：M3 主题、圆角卡片、动态取色兼容
+- **Material 3**：完整 M3 设计令牌（色彩 / 字阶 / 形状 / 层阶 / 动效）、21 套 HCT 色调主题、日间/夜间、圆角卡片与 M3 抽屉，Android 12+ 支持壁纸动态取色
+
+## 设计系统
+
+UI 按 Material 3 规范实现（View/XML 体系），色彩值由官方 `@material/material-color-utilities`
+的 HCT 色调生成，生成产物直接提交在 `app/src/main/res/values/colors_m3.xml`（深色在 `values-night/`），
+构建时无需 Node。主题、组件样式与动效见 `app/src/main/res/values/themes.xml`、
+`res/anim/`、`res/interpolator/`。合规性自检结果见 **[docs/MD3_AUDIT.md](docs/MD3_AUDIT.md)**。
 
 ## Root (UID=0) 流量接管
 
