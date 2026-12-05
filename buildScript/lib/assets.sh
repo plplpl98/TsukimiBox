@@ -12,7 +12,7 @@ get_latest_release() {
   local tag=""
   local auth_args=()
 
-  if [ -n "$GITHUB_TOKEN" ]; then
+  if [ -n "${GITHUB_TOKEN:-}" ]; then
     auth_args=(-H "Authorization: Bearer $GITHUB_TOKEN")
   fi
 

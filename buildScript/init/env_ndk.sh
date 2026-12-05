@@ -1,6 +1,6 @@
 #!/bin/bash
 
-if [ -z "$ANDROID_HOME" ]; then
+if [ -z "${ANDROID_HOME:-}" ]; then
   if [ -d "$HOME/Android/Sdk" ]; then
     export ANDROID_HOME="$HOME/Android/Sdk"
   elif [ -d "$HOME/.local/lib/android/sdk" ]; then
@@ -15,17 +15,17 @@ NDK_VERSION="${ANDROID_NDK_VERSION:-27.2.12479018}"
 
 _NDK=""
 for candidate in \
-  "$ANDROID_NDK_HOME" \
-  "$NDK" \
-  "$ANDROID_HOME/ndk/$NDK_VERSION" \
-  "$ANDROID_HOME/ndk-bundle"; do
+  "${ANDROID_NDK_HOME:-}" \
+  "${NDK:-}" \
+  "${ANDROID_HOME:-}/ndk/$NDK_VERSION" \
+  "${ANDROID_HOME:-}/ndk-bundle"; do
   if [ -n "$candidate" ] && [ -f "$candidate/source.properties" ]; then
     _NDK="$candidate"
     break
   fi
 done
 
-if [ -z "$_NDK" ] && [ -d "$ANDROID_HOME/ndk" ]; then
+if [ -z "$_NDK" ] && [ -d "${ANDROID_HOME:-}/ndk" ]; then
   _NDK=$(find "$ANDROID_HOME/ndk" -maxdepth 1 -mindepth 1 -type d -name "$NDK_VERSION" 2>/dev/null | head -n 1)
 fi
 
