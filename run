@@ -7,11 +7,10 @@ TARGET="buildScript"
 declare -A PARAMS
 declare -i INDEX=0
 
-for e in $@; do
+for e in "$@"; do
   TARGET="$TARGET/$e"
-  PARAMS[$INDEX]=$e
+  PARAMS[$INDEX]="$e"
   INDEX=$INDEX+1
-  shift
   if [ -f "${TARGET}.sh" ]; then
     EXEC="${TARGET}.sh"
     PARAMS=()

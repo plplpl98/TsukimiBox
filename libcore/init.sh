@@ -2,8 +2,9 @@
 
 set -euo pipefail
 
-chmod -R 777 .build 2>/dev/null
-rm -rf .build 2>/dev/null
+# .build is only present on incremental builds, so step failures here are expected.
+chmod -R 777 .build 2>/dev/null || true
+rm -rf .build 2>/dev/null || true
 
 if [ -z "${GOPATH:-}" ]; then
     GOPATH=$(go env GOPATH)

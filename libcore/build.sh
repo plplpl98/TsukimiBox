@@ -11,9 +11,11 @@ rm -rf $BUILD/android \
   $BUILD/javac-output \
   $BUILD/src
 
+# The tool binaries live in $GOPATH/bin; resolve it when the caller has not set it.
 if [ -z "${GOPATH:-}" ]; then
   GOPATH=$(go env GOPATH)
 fi
+export PATH="$GOPATH/bin:$PATH"
 
 export GOBIND=gobind-matsuri
 MOBILE_TARGET=android
