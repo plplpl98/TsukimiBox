@@ -13,6 +13,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.whenStarted
 import com.google.android.material.bottomappbar.BottomAppBar
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.bg.BaseService
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.ktx.*
@@ -124,7 +125,15 @@ class StatsBar @JvmOverloads constructor(
         isEnabled = connected
         isClickable = connected
         hideOnScroll = connected
-        findViewById<View>(R.id.stats_content)?.isEnabled = connected
+        findViewById<View>(R.id.stats_content)?.apply {
+            isEnabled = connected
+            if (SagerNet.isTv) {
+                // Only a connected row can be tested, so keep it out of the focus
+                // graph otherwise; the D-pad must not land on a dead row.
+                isFocusable = connected
+                if (!connected && hasFocus()) clearFocus()
+            }
+        }
         if (!connected) updateSpeed(0, 0)
         idleStatus = context.getText(when (state) {
             BaseService.State.Connected -> R.string.vpn_connected

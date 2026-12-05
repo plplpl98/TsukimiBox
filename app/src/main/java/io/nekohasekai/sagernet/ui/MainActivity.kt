@@ -52,6 +52,7 @@ import io.nekohasekai.sagernet.ktx.parseProxies
 import io.nekohasekai.sagernet.ktx.readableMessage
 import io.nekohasekai.sagernet.ktx.runOnDefaultDispatcher
 import moe.matsuri.nb4a.utils.Util
+import java.lang.ref.WeakReference
 
 class MainActivity : ThemedActivity(),
     SagerConnection.Callback,
@@ -61,6 +62,7 @@ class MainActivity : ThemedActivity(),
     lateinit var binding: LayoutMainBinding
     lateinit var navigation: NavigationView
     private var drawerReturnFocus: View? = null
+    private var fabReturnFocus: WeakReference<View>? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -550,6 +552,12 @@ class MainActivity : ThemedActivity(),
                 return true
             }
         }
+        if (firstPress && !drawerVisible) {
+            when (event.keyCode) {
+                KeyEvent.KEYCODE_DPAD_DOWN -> if (focusServiceButton()) return true
+                KeyEvent.KEYCODE_DPAD_UP -> if (returnFromServiceButton()) return true
+            }
+        }
         if (super.dispatchKeyEvent(event)) return true
         if (firstPress && event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT && !drawerVisible) {
             openTvDrawer()
@@ -605,6 +613,35 @@ class MainActivity : ThemedActivity(),
             supportFragmentManager.findFragmentById(R.id.fragment_holder) as? ToolbarFragment
                 ?: return false
         return fragment.focusContent()
+    }
+
+    /**
+     * TV: the content lists swallow the DOWN focus search on their last row, so the
+     * D-pad never reaches the floating service button on its own. Take over only when
+     * the normal search comes back empty (or lands on the button anyway).
+     */
+    private fun focusServiceButton(): Boolean {
+        val current = currentFocus ?: return false
+        val fab = binding.fab
+        if (current === fab) return false
+        if (!fab.isShown || !fab.isEnabled || !fab.isFocusable) return false
+        val next = current.focusSearch(View.FOCUS_DOWN)
+        if (next != null && next !== current && next !== fab) return false
+        if (!fab.requestFocus()) return false
+        fabReturnFocus = WeakReference(current)
+        return true
+    }
+
+    /**
+     * TV: UP from the service button goes back to the row the D-pad came from, and
+     * falls back to the content list so the focus can never get stranded.
+     */
+    private fun returnFromServiceButton(): Boolean {
+        if (currentFocus !== binding.fab) return false
+        val previous = fabReturnFocus?.get()
+        fabReturnFocus = null
+        if (previous != null && previous.isShown && previous.requestFocus()) return true
+        return focusContentList()
     }
 
 }

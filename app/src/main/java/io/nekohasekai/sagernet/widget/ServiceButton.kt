@@ -1,6 +1,7 @@
 package io.nekohasekai.sagernet.widget
 
 import android.content.Context
+import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import android.os.Build
 import android.util.AttributeSet
@@ -16,6 +17,7 @@ import androidx.vectordrawable.graphics.drawable.AnimatedVectorDrawableCompat
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.progressindicator.BaseProgressIndicator
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.bg.BaseService
 import io.nekohasekai.sagernet.ktx.findActivity
 import kotlinx.coroutines.Job
@@ -94,6 +96,25 @@ class ServiceButton @JvmOverloads constructor(
         if (!canceled) progress.hide()
     }
 
+    /**
+     * TV: the button lives outside every content list, so D-pad focus needs a
+     * visible anchor. Grow it and lift it above the app bar while focused.
+     */
+    override fun onFocusChanged(
+        gainFocus: Boolean, direction: Int, previouslyFocusedRect: Rect?
+    ) {
+        super.onFocusChanged(gainFocus, direction, previouslyFocusedRect)
+        if (!SagerNet.isTv || !isEnabled) return
+        val density = resources.displayMetrics.density
+        animate().cancel()
+        animate()
+            .scaleX(if (gainFocus) FOCUS_SCALE else 1f)
+            .scaleY(if (gainFocus) FOCUS_SCALE else 1f)
+            .setDuration(120L)
+            .start()
+        translationZ = (if (gainFocus) FOCUS_TRANSLATION_Z else 6f) * density
+    }
+
     private fun hideProgress() {
         delayedAnimation?.cancel()
         progress.hide()
@@ -124,6 +145,15 @@ class ServiceButton @JvmOverloads constructor(
         TooltipCompat.setTooltipText(this, description)
         val enabled = state.canStop || state == BaseService.State.Stopped
         isEnabled = enabled
+        if (SagerNet.isTv) {
+            // A disabled button can never take focus; drop it so the D-pad does not
+            // get stuck on a plane that cannot be pressed.
+            isFocusable = enabled
+            if (!enabled && hasFocus()) {
+                clearFocus()
+                resetFocusAnimation()
+            }
+        }
         if (Build.VERSION.SDK_INT >= 24) pointerIcon = PointerIcon.getSystemIcon(
             context,
             if (enabled) PointerIcon.TYPE_HAND else PointerIcon.TYPE_WAIT
@@ -147,5 +177,17 @@ class ServiceButton @JvmOverloads constructor(
             icon.start()    // force ensureAnimatorSet to be called so that stop() will work
             icon.stop()
         }
+    }
+
+    private fun resetFocusAnimation() {
+        animate().cancel()
+        scaleX = 1f
+        scaleY = 1f
+        translationZ = 6f * resources.displayMetrics.density
+    }
+
+    companion object {
+        private const val FOCUS_SCALE = 1.12f
+        private const val FOCUS_TRANSLATION_Z = 12f
     }
 }
