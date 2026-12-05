@@ -11,7 +11,7 @@ rm -rf $BUILD/android \
   $BUILD/javac-output \
   $BUILD/src
 
-if [ -z "$GOPATH" ]; then
+if [ -z "${GOPATH:-}" ]; then
   GOPATH=$(go env GOPATH)
 fi
 
