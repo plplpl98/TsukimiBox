@@ -232,6 +232,7 @@ jobs:
             echo '::error::No APKs found to verify.'
             exit 1
           fi
+          python3 buildScript/verify-apk-libraries.py "${APKS[@]}"
           for apk in "${APKS[@]}"; do
             echo "Verifying: $apk"
             if ! "$APKSIGNER" verify --verbose --print-certs "$apk" | awk -v expected="$EXPECTED_SHA256" '
