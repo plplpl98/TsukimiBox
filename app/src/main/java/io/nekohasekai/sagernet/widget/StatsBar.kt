@@ -16,7 +16,10 @@ import io.nekohasekai.sagernet.bg.BaseService
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.ktx.*
 import io.nekohasekai.sagernet.ui.MainActivity
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -30,6 +33,8 @@ class StatsBar @JvmOverloads constructor(
     private lateinit var behavior: YourBehavior
 
     var allowShow = true
+    private var connectionTest: Job? = null
+    private var barTransition: Job? = null
 
     override fun getBehavior(): YourBehavior {
         if (!this::behavior.isInitialized) behavior = YourBehavior { allowShow }
@@ -82,29 +87,24 @@ class StatsBar @JvmOverloads constructor(
 
     fun changeState(state: BaseService.State) {
         val activity = context.findActivity() as? MainActivity ?: return
-        fun postWhenStarted(what: () -> Unit) = activity.lifecycleScope.launch(Dispatchers.Main) {
+        connectionTest?.cancel()
+        val connected = state == BaseService.State.Connected
+        isEnabled = connected
+        isClickable = connected
+        hideOnScroll = connected
+        if (!connected) updateSpeed(0, 0)
+        setStatus(context.getText(when (state) {
+            BaseService.State.Connected -> R.string.vpn_connected
+            BaseService.State.Connecting -> R.string.connecting
+            BaseService.State.Stopping -> R.string.stopping
+            else -> R.string.not_connected
+        }))
+        barTransition?.cancel()
+        barTransition = activity.lifecycleScope.launch {
             delay(100L)
-            activity.whenStarted { what() }
-        }
-        if ((state == BaseService.State.Connected).also { hideOnScroll = it }) {
-            postWhenStarted {
-                if (allowShow) performShow()
-                setStatus(app.getText(R.string.vpn_connected))
+            activity.whenStarted {
+                if (connected && allowShow) performShow() else performHide()
             }
-        } else {
-            postWhenStarted {
-                performHide()
-            }
-            updateSpeed(0, 0)
-            setStatus(
-                context.getText(
-                    when (state) {
-                        BaseService.State.Connecting -> R.string.connecting
-                        BaseService.State.Stopping -> R.string.stopping
-                        else -> R.string.not_connected
-                    }
-                )
-            )
         }
     }
 
@@ -124,38 +124,24 @@ class StatsBar @JvmOverloads constructor(
 
     fun testConnection() {
         val activity = context.findActivity() as? MainActivity ?: return
-        isEnabled = false
-        setStatus(app.getText(R.string.connection_test_testing))
-        runOnDefaultDispatcher {
+        if (!isEnabled || connectionTest?.isActive == true) return
+        setStatus(context.getText(R.string.connection_test_testing))
+        val useHttps = DataStore.connectionTestURL.startsWith("https://")
+        connectionTest = activity.lifecycleScope.launch {
             try {
-                val elapsed = activity.urlTest()
-                onMainDispatcher {
-                    isEnabled = true
-                    setStatus(
-                        app.getString(
-                            if (DataStore.connectionTestURL.startsWith("https://")) {
-                                R.string.connection_test_available
-                            } else {
-                                R.string.connection_test_available_http
-                            }, elapsed
-                        )
-                    )
-                }
-
+                val elapsed = withContext(Dispatchers.IO) { activity.urlTest() }
+                setStatus(context.getString(
+                    if (useHttps) R.string.connection_test_available
+                    else R.string.connection_test_available_http,
+                    elapsed
+                ))
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Logs.w(e.toString())
-                onMainDispatcher {
-                    isEnabled = true
-                    setStatus(app.getText(R.string.connection_test_testing))
-
-                    activity.snackbar(
-                        app.getString(
-                            R.string.connection_test_error, e.readableMessage
-                        )
-                    ).show()
-                }
+                setStatus(context.getText(R.string.vpn_connected))
+                activity.snackbar(context.getString(R.string.connection_test_error, e.readableMessage)).show()
             }
         }
     }
-
 }
