@@ -167,8 +167,9 @@ fun Project.setupApp() {
             isUniversalApk = false
             include("armeabi-v7a")
             include("arm64-v8a")
-            include("x86")
-            include("x86_64")
+            if (System.getenv("TSUKIMIBOX_ARM_ONLY") != "1") {
+                include("x86", "x86_64")
+            }
         }
 
         flavorDimensions += "vendor"

@@ -23,6 +23,9 @@ on:
       - '**.md'
       - 'docs/**'
 
+env:
+  TSUKIMIBOX_ARM_ONLY: "1"
+
 permissions:
   contents: read
 
@@ -117,10 +120,10 @@ jobs:
         env:
           BUILD_PLUGIN: none
           FLAVOR: ${{ inputs.flavor }}
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
-          ALIAS_NAME: ${{ secrets.ALIAS_NAME }}
-          ALIAS_PASS: ${{ secrets.ALIAS_PASS }}
+          KEYSTORE_BASE64: ${{ secrets.ARM_RELEASE_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ARM_RELEASE_KEYSTORE_PASS }}
+          ALIAS_NAME: ${{ secrets.ARM_RELEASE_ALIAS_NAME }}
+          ALIAS_PASS: ${{ secrets.ARM_RELEASE_ALIAS_PASS }}
           EXPECTED_CERT_SHA256: ${{ vars.APK_SIGNING_CERT_SHA256 }}
         run: |
           set -euo pipefail
@@ -190,58 +193,17 @@ jobs:
             fi
           done
 
-      - name: Categorize APKs by Architecture
+      - name: Collect ARM APKs
         run: |
-          mkdir -p dist/arm64-v8a dist/armeabi-v7a dist/x86_64 dist/x86 dist/universal
-          find app/build/outputs/apk -name "*arm64-v8a*.apk" -exec cp {} dist/arm64-v8a/ \;
-          find app/build/outputs/apk -name "*armeabi-v7a*.apk" -exec cp {} dist/armeabi-v7a/ \;
-          find app/build/outputs/apk -name "*x86_64*.apk" -exec cp {} dist/x86_64/ \;
-          find app/build/outputs/apk -name "*x86*.apk" ! -name "*x86_64*.apk" -exec cp {} dist/x86/ \;
-          find app/build/outputs/apk -name "*universal*.apk" -exec cp {} dist/universal/ \;
-          echo "=== Categorized APKs ==="
-          ls -R dist/
+          mkdir -p arm-apks
+          find app/build/outputs/apk -type f -name "*.apk" -exec cp {} arm-apks/ \;
 
-      - name: Upload arm64-v8a APK
+      - name: Upload ARM APKs
         uses: actions/upload-artifact@v4
         with:
-          name: TsukimiBox-arm64-v8a
-          path: dist/arm64-v8a/*.apk
-          if-no-files-found: ignore
-
-      - name: Upload armeabi-v7a APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: TsukimiBox-armeabi-v7a
-          path: dist/armeabi-v7a/*.apk
-          if-no-files-found: ignore
-
-      - name: Upload x86_64 APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: TsukimiBox-x86_64
-          path: dist/x86_64/*.apk
-          if-no-files-found: ignore
-
-      - name: Upload x86 APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: TsukimiBox-x86
-          path: dist/x86/*.apk
-          if-no-files-found: ignore
-
-      - name: Upload Universal APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: TsukimiBox-universal
-          path: dist/universal/*.apk
-          if-no-files-found: ignore
-
-      - name: Upload Libcore AAR Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: TsukimiBox-libcore-aar
-          path: app/libs/libcore.aar
-          if-no-files-found: ignore
+          name: TsukimiBox-ARM-APKs
+          path: arm-apks/*.apk
+          if-no-files-found: error
 
   publish-release:
     name: Publish Release
@@ -267,38 +229,32 @@ jobs:
         with:
           path: release_assets
 
-      - name: Collect APKs
+      - name: Prepare release assets
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          mkdir -p release_assets/upload
-          VERSION="${{ steps.version.outputs.version }}"
-          find release_assets -name "NekoBox-${VERSION}-*.apk" -exec cp {} release_assets/upload/ \;
-          ls -lh release_assets/upload
-          COUNT=$(ls release_assets/upload/*.apk 2>/dev/null | wc -l)
-          if [ "$COUNT" -lt 4 ]; then echo "Expected at least 4 APKs, got $COUNT"; exit 1; fi
+          mkdir upload
+          for abi in arm64-v8a armeabi-v7a; do
+            cp "release_assets/TsukimiBox-ARM-APKs/NekoBox-$VERSION-$abi.apk" "upload/TsukimiBox-$VERSION-$abi.apk"
+          done
+          python3 buildScript/verify-apk-libraries.py upload/*.apk
+          git archive --format=zip --prefix="TsukimiBox-$VERSION/" -o "upload/TsukimiBox-$VERSION-source-sanitized.zip" HEAD -- . ':(exclude).github/workflows'
+          (cd upload && sha256sum *.apk *.zip > SHA256SUMS.txt)
 
-      - name: Generate SHA-256 Checksums
-        working-directory: release_assets/upload
-        run: |
-          sha256sum *.apk > SHA256SUMS
-          cat SHA256SUMS
-
-      - name: Create or Update GitHub Release
+      - name: Publish verified release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          TAG="v${{ steps.version.outputs.version }}"
-          if gh release view "$TAG" > /dev/null 2>&1; then
-            echo "Release $TAG exists, updating assets..."
+          TAG="v$VERSION"
+          if gh release view "$TAG" --json isDraft --jq .isDraft > draft-state; then
+            test "$(cat draft-state)" = true
+            gh release edit "$TAG" --target "$GITHUB_SHA" --notes-file RELEASE_NOTES.md
           else
-            echo "Creating release $TAG..."
-            gh release create "$TAG" \
-              --target "$GITHUB_SHA" \
-              --title "TsukimiBox ${{ steps.version.outputs.version }}" \
-              --notes-file RELEASE_NOTES.md \
-              --latest
+            gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "TsukimiBox $VERSION" --notes-file RELEASE_NOTES.md
           fi
-          gh release upload "$TAG" release_assets/upload/*.apk release_assets/upload/SHA256SUMS --clobber
-          echo "Release $TAG updated."
+          gh release upload "$TAG" upload/* --clobber
+          gh release edit "$TAG" --draft=false --latest
 
   cleanup-cache:
     name: Clean up InstaBox build cache

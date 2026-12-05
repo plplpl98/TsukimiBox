@@ -1,8 +1,11 @@
+import os
 import sys
 from pathlib import Path
 from zipfile import BadZipFile, ZipFile
 
-ABIS = ("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
+ABIS = ("arm64-v8a", "armeabi-v7a")
+if os.getenv("TSUKIMIBOX_ARM_ONLY") != "1":
+    ABIS += ("x86_64", "x86")
 LIBRARIES = ("libgojni.so", "libsingbox.so")
 
 

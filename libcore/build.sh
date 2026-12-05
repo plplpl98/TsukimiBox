@@ -15,7 +15,11 @@ if [ -z "$GOPATH" ]; then
 fi
 
 export GOBIND=gobind-matsuri
-"$GOPATH"/bin/gomobile-matsuri bind -v -androidapi 21 -cache "$(realpath $BUILD)" -trimpath -ldflags='-s -w' -tags='with_conntrack,with_gvisor,with_quic,with_wireguard,with_utls,with_clash_api' . || exit 1
+MOBILE_TARGET=android
+if [ "${TSUKIMIBOX_ARM_ONLY:-}" = "1" ]; then
+  MOBILE_TARGET=android/arm,android/arm64
+fi
+"$GOPATH"/bin/gomobile-matsuri bind -v -target "$MOBILE_TARGET" -androidapi 21 -cache "$(realpath $BUILD)" -trimpath -ldflags='-s -w' -tags='with_conntrack,with_gvisor,with_quic,with_wireguard,with_utls,with_clash_api' . || exit 1
 rm -r libcore-sources.jar
 
 proj=../app/libs
@@ -49,6 +53,8 @@ build_root_core() {
 
 build_root_core "arm64-v8a" "arm64" "" "${ANDROID_ARM64_CC:-$NDK_BIN/aarch64-linux-android21-clang}"
 build_root_core "armeabi-v7a" "arm" "7" "${ANDROID_ARM_CC:-$NDK_BIN/armv7a-linux-androideabi21-clang}"
-build_root_core "x86_64" "amd64" "" "${ANDROID_X86_64_CC:-$NDK_BIN/x86_64-linux-android21-clang}"
-build_root_core "x86" "386" "" "${ANDROID_X86_CC:-$NDK_BIN/i686-linux-android21-clang}"
+if [ "${TSUKIMIBOX_ARM_ONLY:-}" != "1" ]; then
+  build_root_core "x86_64" "amd64" "" "${ANDROID_X86_64_CC:-$NDK_BIN/x86_64-linux-android21-clang}"
+  build_root_core "x86" "386" "" "${ANDROID_X86_CC:-$NDK_BIN/i686-linux-android21-clang}"
+fi
 echo ">> installed root sing-box binaries into $(realpath $EXEC_SO_DIR)"
