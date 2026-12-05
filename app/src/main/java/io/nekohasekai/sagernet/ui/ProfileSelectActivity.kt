@@ -33,4 +33,6 @@ class ProfileSelectActivity : ThemedActivity(R.layout.layout_empty),
         finish()
     }
 
+    override fun requestInitialFocus(): Boolean =
+        (supportFragmentManager.findFragmentById(R.id.fragment_holder) as? ToolbarFragment)?.focusContent() == true
 }

@@ -7,12 +7,16 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/reset_settings"
+        android:defaultFocusHighlightEnabled="false"
+        android:foreground="@drawable/tv_focus_foreground"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="@string/reset_settings" />
 
     <com.google.android.material.checkbox.MaterialCheckBox
         android:id="@+id/backup_configurations"
+        android:defaultFocusHighlightEnabled="false"
+        android:foreground="@drawable/tv_focus_foreground"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:checked="true"
@@ -21,6 +25,8 @@
 
     <com.google.android.material.checkbox.MaterialCheckBox
         android:id="@+id/backup_rules"
+        android:defaultFocusHighlightEnabled="false"
+        android:foreground="@drawable/tv_focus_foreground"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:checked="true"
@@ -30,6 +36,8 @@
 
     <com.google.android.material.checkbox.MaterialCheckBox
         android:id="@+id/backup_settings"
+        android:defaultFocusHighlightEnabled="false"
+        android:foreground="@drawable/tv_focus_foreground"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:checked="true"
@@ -38,12 +46,16 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/action_export"
+        android:defaultFocusHighlightEnabled="false"
+        android:foreground="@drawable/tv_focus_foreground"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="@string/action_export" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/action_share"
+        android:defaultFocusHighlightEnabled="false"
+        android:foreground="@drawable/tv_focus_foreground"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="@string/share" />
@@ -57,6 +69,8 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/action_import_file"
+        android:defaultFocusHighlightEnabled="false"
+        android:foreground="@drawable/tv_focus_foreground"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"

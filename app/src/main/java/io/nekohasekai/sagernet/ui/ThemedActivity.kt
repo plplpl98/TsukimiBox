@@ -3,6 +3,7 @@ package io.nekohasekai.sagernet.ui
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
+import android.view.View
 import android.widget.TextView
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
@@ -14,6 +15,7 @@ import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.color.DynamicColors
 import com.google.android.material.snackbar.Snackbar
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.utils.Theme
 
@@ -24,6 +26,8 @@ abstract class ThemedActivity : AppCompatActivity {
     var themeResId = 0
     var uiMode = 0
     open val isDialog = false
+
+    private var initialFocusRequested = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         if (!isDialog) {
@@ -69,6 +73,24 @@ abstract class ThemedActivity : AppCompatActivity {
         if (newConfig.uiMode != uiMode) {
             uiMode = newConfig.uiMode
             ActivityCompat.recreate(this)
+        }
+    }
+
+    /**
+     * D-pad entry point: called once per screen when the window gains focus on a TV build.
+     * Override it to put the focus on the first meaningful control instead of nowhere.
+     */
+    open fun requestInitialFocus(): Boolean = false
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+
+        if (!hasFocus || initialFocusRequested || !SagerNet.isTv) return
+        initialFocusRequested = true
+
+        findViewById<View>(android.R.id.content)?.post {
+            // Second gate: never steal the focus from a view that already took it.
+            if (!isFinishing && currentFocus == null) requestInitialFocus()
         }
     }
 

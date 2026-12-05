@@ -331,7 +331,7 @@ class RouteSettingsActivity(
         }
     }
 
-    class MyPreferenceFragmentCompat : PreferenceFragmentCompat() {
+    class MyPreferenceFragmentCompat : TvPreferenceFragmentCompat() {
 
         var activity: RouteSettingsActivity? = null
 

@@ -128,6 +128,9 @@ class BackupFragment : NamedFragment(R.layout.layout_backup) {
         }
     }
 
+    override fun focusContent(): Boolean =
+        view?.findViewById<View>(R.id.reset_settings)?.requestFocus() == true
+
     fun Parcelable.toBase64Str(): String {
         val parcel = Parcel.obtain()
         writeToParcel(parcel, 0)

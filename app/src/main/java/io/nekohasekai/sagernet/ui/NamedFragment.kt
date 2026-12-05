@@ -11,4 +11,10 @@ abstract class NamedFragment : Fragment {
     fun name() = name
     protected abstract fun name0(): String
 
+    /**
+     * Place the D-pad focus on this page's first meaningful control.
+     * Returns false when the page has nothing better to offer than its own root layout.
+     */
+    open fun focusContent(): Boolean = false
+
 }

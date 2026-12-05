@@ -424,6 +424,8 @@ class AppManagerActivity : ThemedActivity() {
         if (binding.toolbar.isOverflowMenuShowing) binding.toolbar.hideOverflowMenu() else binding.toolbar.showOverflowMenu()
     } else super.onKeyUp(keyCode, event)
 
+    override fun requestInitialFocus(): Boolean = binding.list.requestFocus()
+
     override fun onDestroy() {
         instance = null
         loader?.cancel()

@@ -20,4 +20,7 @@ class NetworkFragment : NamedFragment(R.layout.layout_network) {
         }
     }
 
+    override fun focusContent(): Boolean =
+        view?.findViewById<View>(R.id.stunTest)?.requestFocus() == true
+
 }

@@ -308,7 +308,7 @@ class GroupSettingsActivity(
         }
     }
 
-    class MyPreferenceFragmentCompat : PreferenceFragmentCompat() {
+    class MyPreferenceFragmentCompat : TvPreferenceFragmentCompat() {
 
         var activity: GroupSettingsActivity? = null
 

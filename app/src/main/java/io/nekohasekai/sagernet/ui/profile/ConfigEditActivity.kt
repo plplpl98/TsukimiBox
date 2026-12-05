@@ -206,4 +206,6 @@ class ConfigEditActivity : ThemedActivity() {
         }
         return super.onOptionsItemSelected(item)
     }
+
+    override fun requestInitialFocus(): Boolean = binding.editor.requestFocus()
 }

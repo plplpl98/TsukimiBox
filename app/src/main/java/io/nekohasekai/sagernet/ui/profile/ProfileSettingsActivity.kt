@@ -40,6 +40,7 @@ import io.nekohasekai.sagernet.databinding.LayoutGroupItemBinding
 import io.nekohasekai.sagernet.fmt.AbstractBean
 import io.nekohasekai.sagernet.ktx.*
 import io.nekohasekai.sagernet.ui.ThemedActivity
+import io.nekohasekai.sagernet.ui.TvPreferenceFragmentCompat
 import io.nekohasekai.sagernet.widget.ListListener
 import kotlinx.parcelize.Parcelize
 import kotlin.properties.Delegates
@@ -221,7 +222,7 @@ abstract class ProfileSettingsActivity<T : AbstractBean>(
         return false
     }
 
-    class MyPreferenceFragmentCompat : PreferenceFragmentCompat() {
+    class MyPreferenceFragmentCompat : TvPreferenceFragmentCompat() {
 
         var activity: ProfileSettingsActivity<*>? = null
 

@@ -402,4 +402,6 @@ class AssetsActivity : ThemedActivity() {
             )
         )
     }
+
+    override fun requestInitialFocus(): Boolean = layout.recyclerView.requestFocus()
 }

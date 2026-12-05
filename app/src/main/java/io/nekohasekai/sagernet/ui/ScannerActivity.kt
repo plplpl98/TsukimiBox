@@ -228,4 +228,6 @@ class ScannerActivity : ThemedActivity(),
             Toast.makeText(app, text, Toast.LENGTH_LONG).show()
         }
     }
+
+    override fun requestInitialFocus(): Boolean = binding.ivFlashlight.requestFocus()
 }

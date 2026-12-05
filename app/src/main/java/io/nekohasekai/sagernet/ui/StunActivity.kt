@@ -62,4 +62,6 @@ class StunActivity : ThemedActivity() {
         }
     }
 
+
+    override fun requestInitialFocus(): Boolean = binding.stunTest.requestFocus()
 }

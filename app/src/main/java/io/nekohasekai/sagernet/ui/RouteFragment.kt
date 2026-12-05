@@ -293,10 +293,10 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
             fun bind(ruleEntity: RuleEntity) {
                 rule = ruleEntity
                 if (SagerNet.isTv) {
+                    // The switch is not focusable any more (see layout_route_item.xml),
+                    // it is toggled by the card itself.
                     itemView.nextFocusRightId = editButton.id
                     editButton.nextFocusLeftId = itemView.id
-                    editButton.nextFocusRightId = enableSwitch.id
-                    enableSwitch.nextFocusLeftId = editButton.id
                 }
                 profileName.text = rule.displayName()
                 profileType.text = rule.mkSummary()
