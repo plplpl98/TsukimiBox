@@ -92,9 +92,9 @@ VERSION_CODE=6          # 内部版本，实际 versionCode = VERSION_CODE * 5
 
 | 文件 | 运行环境 | 用途 |
 |---|---|---|
-| `build-signed-apk.yml` | `ubuntu-latest` | 构建 ARM 双架构签名包并发布 Release |
-| `codeql.yml` | `ubuntu-latest` | CodeQL 静态扫描 |
+| `build-signed-apk.yml` | `ubuntu-latest` | 构建 ARM 双架构签名包、CodeQL 扫描并发布 Release（单 workflow） |
 
+`codeql.yml` 已于 2026-12 并入 `build-signed-apk.yml`：原独立扫描每次 push 都要重新编译内核，与构建流水线重复。现在 CodeQL（`go`、`java-kotlin`，`build-mode: manual`）作为构建 job 内的步骤，复用同一次内核与 Gradle 构建；扫描失败不阻断发布（`continue-on-error`）。
 `release.yml`、`release-signed-apk.yml`、`preview.yml` 已于 2026-12 删除：它们依赖已不存在的 self-hosted runner，且不校验签名与原生库（`release.yml` 还写死 NDK 25）。需要 self-hosted 构建时用 `git log --diff-filter=D` 找回再改。
 
 主力流水线的关键点：
@@ -144,7 +144,7 @@ tag 与 Release 一一对应：`v1.0.5` ↔ `TsukimiBox 1.0.5`。发布完成后
 
 2026-12 做过一轮清理，规则如下，后续维护照着来：
 
-**只保留必需的 workflow。** 现在只有 `build-signed-apk.yml`（发版）与 `codeql.yml`（扫描）。新增流水线前先问：主力流水线能不能加个 input 解决？能就不要新建文件。
+**只保留必需的 workflow。** 现在只有 `build-signed-apk.yml`（构建 + 发布 + CodeQL 扫描，单 workflow）。新增流水线前先问：主力流水线能不能加个 input 解决？能就不要新建文件。
 
 **分支只留 `main`。** 功能分支 `feat/*` 合入后立即删除；不建版本分支，用 tag 标记发布点。命令：
 

@@ -41,6 +41,8 @@ jobs:
     timeout-minutes: 90
     permissions:
       contents: write
+      security-events: write
+      packages: read
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -80,6 +82,13 @@ jobs:
           fi
           echo "ndk.dir=${NDK_PATH}" >> local.properties
           echo "Using NDK: ${NDK_PATH}"
+
+      - name: Initialize CodeQL
+        continue-on-error: true
+        uses: github/codeql-action/init@v4
+        with:
+          languages: go, java-kotlin
+          build-mode: manual
 
       - name: LibCore Status Check
         run: |
@@ -175,6 +184,12 @@ jobs:
           fi
           python3 buildScript/verify-apk-libraries.py "${APKS[@]}"
           python3 buildScript/verify-apk-signatures.py "$APKSIGNER" "$EXPECTED_CERT_SHA256" "${APKS[@]}"
+
+      - name: Perform CodeQL Analysis
+        continue-on-error: true
+        uses: github/codeql-action/analyze@v4
+        with:
+          category: "/language:${{ github.event_name }}"
 
       - name: Collect ARM APKs
         run: |
