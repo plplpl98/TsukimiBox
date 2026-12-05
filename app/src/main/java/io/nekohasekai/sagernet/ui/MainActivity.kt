@@ -10,12 +10,14 @@ import android.os.Bundle
 import android.os.RemoteException
 import android.view.KeyEvent
 import android.view.MenuItem
+import android.view.View
 import androidx.activity.addCallback
 import androidx.annotation.IdRes
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.GravityCompat
 import androidx.customview.widget.ViewDragHelper
+import androidx.drawerlayout.widget.DrawerLayout
 import androidx.preference.PreferenceDataStore
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.navigation.NavigationView
@@ -58,6 +60,7 @@ class MainActivity : ThemedActivity(),
 
     lateinit var binding: LayoutMainBinding
     lateinit var navigation: NavigationView
+    private var drawerReturnFocus: View? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -75,6 +78,25 @@ class MainActivity : ThemedActivity(),
             binding.drawerLayout.removeView(binding.navView)
         }
         navigation.setNavigationItemSelectedListener(this)
+        if (SagerNet.isTv) {
+            binding.drawerLayout.addDrawerListener(object : DrawerLayout.SimpleDrawerListener() {
+                override fun onDrawerOpened(drawerView: View) {
+                    val checked = navigation.checkedItem
+                    val item = checked?.let { navigation.findViewById<View>(it.itemId) }
+                    if (item?.requestFocus() != true) navigation.requestFocus()
+                }
+
+                override fun onDrawerClosed(drawerView: View) {
+                    val previous = drawerReturnFocus
+                    drawerReturnFocus = null
+                    if (previous?.isAttachedToWindow != true || !previous.isShown ||
+                        !previous.isEnabled || !previous.requestFocus()
+                    ) {
+                        focusTvContent()
+                    }
+                }
+            })
+        }
 
         try {
             val draggerField = binding.drawerLayout.javaClass.getDeclaredField("mLeftDragger")
@@ -96,7 +118,9 @@ class MainActivity : ThemedActivity(),
             displayFragmentWithId(R.id.nav_configuration)
         }
         onBackPressedDispatcher.addCallback {
-            if (supportFragmentManager.findFragmentById(R.id.fragment_holder) is ConfigurationFragment) {
+            if (binding.drawerLayout.isDrawerVisible(GravityCompat.START)) {
+                binding.drawerLayout.closeDrawers()
+            } else if (supportFragmentManager.findFragmentById(R.id.fragment_holder) is ConfigurationFragment) {
                 moveTaskToBack(true)
             } else {
                 displayFragmentWithId(R.id.nav_configuration)
@@ -141,7 +165,7 @@ class MainActivity : ThemedActivity(),
         }
 
         if (SagerNet.isTv) {
-            binding.root.post { focusContentList() }
+            binding.root.post { if (currentFocus == null) focusTvContent() }
         }
     }
 
@@ -348,6 +372,16 @@ class MainActivity : ThemedActivity(),
                 R.anim.m3_fragment_out
             )
             .replace(R.id.fragment_holder, fragment)
+            .runOnCommit {
+                if (SagerNet.isTv) {
+                    drawerReturnFocus = null
+                    fragment.view?.post {
+                        if (fragment.isResumed && !binding.drawerLayout.isDrawerVisible(GravityCompat.START)) {
+                            focusTvContent()
+                        }
+                    }
+                }
+            }
             .commitAllowingStateLoss()
         binding.drawerLayout.closeDrawers()
     }
@@ -482,62 +516,55 @@ class MainActivity : ThemedActivity(),
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
-        when (keyCode) {
-            KeyEvent.KEYCODE_DPAD_LEFT -> {
-                if (super.onKeyDown(keyCode, event)) return true
-                binding.drawerLayout.open()
-                navigation.requestFocus()
-            }
-
-            KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                if (binding.drawerLayout.isOpen) {
-                    binding.drawerLayout.close()
-                    return true
-                }
-            }
-        }
-
         if (super.onKeyDown(keyCode, event)) return true
-        if (binding.drawerLayout.isOpen) return false
+        if (binding.drawerLayout.isDrawerVisible(GravityCompat.START)) return false
 
         val fragment =
             supportFragmentManager.findFragmentById(R.id.fragment_holder) as? ToolbarFragment
-        return fragment != null && fragment.onKeyDown(keyCode, event)
+        return fragment?.onKeyDown(keyCode, event) == true
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (SagerNet.isTv) {
-            when (event.keyCode) {
-                KeyEvent.KEYCODE_MENU -> {
-                    if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
-                        binding.drawerLayout.openDrawer(GravityCompat.START)
-                        navigation.requestFocus()
-                        return true
-                    }
+        if (!SagerNet.isTv) return super.dispatchKeyEvent(event)
+        val firstPress = event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0
+        val drawerVisible = binding.drawerLayout.isDrawerVisible(GravityCompat.START)
+        when (event.keyCode) {
+            KeyEvent.KEYCODE_MENU -> {
+                if (firstPress) {
+                    if (drawerVisible) binding.drawerLayout.closeDrawers() else openTvDrawer()
                 }
-
-                KeyEvent.KEYCODE_BACK -> {
-                    if (event.action == KeyEvent.ACTION_DOWN &&
-                        binding.drawerLayout.isDrawerOpen(GravityCompat.START)
-                    ) {
-                        binding.drawerLayout.closeDrawers()
-                        return true
-                    }
-                }
-
-                KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
-                KeyEvent.KEYCODE_HEADSETHOOK -> {
-                    if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
-                        toggleService()
-                        return true
-                    }
-                }
+                return true
+            }
+            KeyEvent.KEYCODE_DPAD_RIGHT -> if (drawerVisible) {
+                if (firstPress) binding.drawerLayout.closeDrawers()
+                return true
+            }
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_HEADSETHOOK -> {
+                if (firstPress) toggleService()
+                return true
             }
         }
-        return super.dispatchKeyEvent(event)
+        if (super.dispatchKeyEvent(event)) return true
+        if (firstPress && event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT && !drawerVisible) {
+            openTvDrawer()
+            return true
+        }
+        return false
+    }
+
+    private fun openTvDrawer() {
+        drawerReturnFocus = currentFocus
+        binding.drawerLayout.openDrawer(GravityCompat.START)
+    }
+
+    private fun focusTvContent() {
+        if (!focusContentList() && !binding.fragmentHolder.requestFocus()) {
+            binding.fab.requestFocus()
+        }
     }
 
     private fun toggleService() {
+        if (!binding.fab.isEnabled) return
         if (DataStore.serviceState.canStop) SagerNet.stopService() else connect.launch(null)
     }
 

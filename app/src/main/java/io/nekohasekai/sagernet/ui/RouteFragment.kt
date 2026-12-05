@@ -2,7 +2,6 @@ package io.nekohasekai.sagernet.ui
 
 import android.content.Intent
 import android.os.Bundle
-import android.view.KeyEvent
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
@@ -100,23 +99,8 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
         }
     }
 
-    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
-        if (SagerNet.isTv && ::ruleListView.isInitialized) {
-            when (keyCode) {
-                KeyEvent.KEYCODE_DPAD_UP,
-                KeyEvent.KEYCODE_DPAD_DOWN,
-                KeyEvent.KEYCODE_DPAD_LEFT,
-                KeyEvent.KEYCODE_DPAD_RIGHT -> Unit
-
-                else -> if (!ruleListView.hasFocus()) ruleListView.requestFocus()
-            }
-        }
-        return super.onKeyDown(keyCode, event)
-    }
-
     override fun focusContent(): Boolean {
-        if (!::ruleListView.isInitialized) return false
-        return ruleListView.requestFocus()
+        return view?.findViewById<RecyclerView>(R.id.route_list)?.requestFocus() == true
     }
 
     override fun onDestroy() {
@@ -164,6 +148,7 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
         }
 
         init {
+            setHasStableIds(true)
             runOnDefaultDispatcher {
                 reload()
             }
@@ -307,17 +292,24 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route), Toolbar.OnMenuItem
 
             fun bind(ruleEntity: RuleEntity) {
                 rule = ruleEntity
+                if (SagerNet.isTv) {
+                    itemView.nextFocusRightId = editButton.id
+                    editButton.nextFocusLeftId = itemView.id
+                    editButton.nextFocusRightId = enableSwitch.id
+                    enableSwitch.nextFocusLeftId = editButton.id
+                }
                 profileName.text = rule.displayName()
                 profileType.text = rule.mkSummary()
                 routeOutbound.text = rule.displayOutbound()
                 itemView.setOnClickListener {
                     enableSwitch.performClick()
                 }
-                enableSwitch.isChecked = rule.enabled
+                enableSwitch.setOnCheckedChangeListener(null)
+                enableSwitch.isChecked = ruleEntity.enabled
                 enableSwitch.setOnCheckedChangeListener { _, isChecked ->
                     runOnDefaultDispatcher {
-                        rule.enabled = isChecked
-                        SagerDatabase.rulesDao.updateRule(rule)
+                        ruleEntity.enabled = isChecked
+                        SagerDatabase.rulesDao.updateRule(ruleEntity)
                         onMainDispatcher {
                             needReload()
                         }

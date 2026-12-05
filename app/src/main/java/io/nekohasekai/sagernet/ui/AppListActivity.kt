@@ -249,6 +249,11 @@ class AppListActivity : ThemedActivity() {
             appsAdapter.filter.filter(binding.search.text?.toString() ?: "")
         }
 
+        if (SagerNet.isTv) {
+            binding.list.isFocusable = false
+            if (savedInstanceState == null) binding.showSystemApps.requestFocus()
+        }
+
         loadApps()
     }
 

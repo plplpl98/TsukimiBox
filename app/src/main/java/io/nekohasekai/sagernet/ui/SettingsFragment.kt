@@ -16,4 +16,8 @@ class SettingsFragment : ToolbarFragment(R.layout.layout_config_settings) {
             .commitAllowingStateLoss()
     }
 
+    override fun focusContent(): Boolean =
+        (parentFragmentManager.findFragmentById(R.id.settings) as? SettingsPreferenceFragment)
+            ?.focusPreferenceList() == true
+
 }

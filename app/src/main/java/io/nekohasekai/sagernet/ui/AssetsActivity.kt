@@ -7,11 +7,15 @@ import android.view.Menu
 import android.view.MenuItem
 import android.view.ViewGroup
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.core.view.isInvisible
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.databinding.LayoutAssetItemBinding
 import io.nekohasekai.sagernet.databinding.LayoutAssetsBinding
@@ -95,6 +99,12 @@ class AssetsActivity : ThemedActivity() {
         return true
     }
 
+    override fun onPrepareOptionsMenu(menu: Menu): Boolean {
+        menu.findItem(R.id.action_refresh).isVisible = SagerNet.isTv
+        menu.findItem(R.id.action_refresh).isEnabled = updating.get() == 0
+        return super.onPrepareOptionsMenu(menu)
+    }
+
     val importFile = registerForActivityResult(ActivityResultContracts.GetContent()) { file ->
         if (file != null) {
             val fileName = contentResolver.query(file, null, null, null, null)?.use { cursor ->
@@ -133,6 +143,10 @@ class AssetsActivity : ThemedActivity() {
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
+            R.id.action_refresh -> {
+                adapter.reloadAssets()
+                return true
+            }
             R.id.action_import_file -> {
                 startFilesForResult(importFile, "*/*")
                 return true
@@ -203,6 +217,33 @@ class AssetsActivity : ThemedActivity() {
         RecyclerView.ViewHolder(binding.root) {
         lateinit var file: File
 
+        init {
+            if (SagerNet.isTv) {
+                binding.root.isFocusable = false
+                binding.root.isClickable = false
+                for (button in listOf(binding.rulesUpdate, binding.removeAsset)) {
+                    button.foreground = ContextCompat.getDrawable(button.context, R.drawable.tv_focus_foreground)
+                }
+                binding.removeAsset.setOnClickListener {
+                    val target = file
+                    MaterialAlertDialogBuilder(this@AssetsActivity)
+                        .setTitle(R.string.delete)
+                        .setMessage(target.name)
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .setPositiveButton(R.string.delete) { _, _ ->
+                            runOnDefaultDispatcher {
+                                val removed = target.delete() || !target.exists()
+                                onMainDispatcher {
+                                    if (removed) adapter.reloadAssets()
+                                    else alert(target.name).show()
+                                }
+                            }
+                        }
+                        .show()
+                }
+            }
+        }
+
         fun bind(file: File) {
             this.file = file
 
@@ -226,9 +267,11 @@ class AssetsActivity : ThemedActivity() {
 
             binding.assetStatus.text = getString(R.string.route_asset_status, localVersion)
 
+            binding.removeAsset.isVisible = SagerNet.isTv && file.name !in assetNames
             binding.rulesUpdate.isInvisible = file.name !in assetNames
             binding.rulesUpdate.setOnClickListener {
                 updating.incrementAndGet()
+                if (SagerNet.isTv) invalidateOptionsMenu()
                 layout.refreshLayout.isEnabled = false
                 binding.subscriptionUpdateProgress.isInvisible = false
                 binding.rulesUpdate.isInvisible = true
@@ -246,6 +289,7 @@ class AssetsActivity : ThemedActivity() {
                         binding.subscriptionUpdateProgress.isInvisible = true
                         if (updating.decrementAndGet() == 0) {
                             layout.refreshLayout.isEnabled = true
+                            if (SagerNet.isTv) invalidateOptionsMenu()
                         }
                     }
                 }

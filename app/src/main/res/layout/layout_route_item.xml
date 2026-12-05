@@ -21,7 +21,6 @@
         android:id="@+id/content_lin"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:focusable="true"
         android:orientation="vertical">
 
 
@@ -82,7 +81,6 @@
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/share"
                 android:focusable="true"
-                android:nextFocusLeft="@+id/container"
                 android:visibility="gone">
 
                 <LinearLayout

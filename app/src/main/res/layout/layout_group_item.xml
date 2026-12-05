@@ -82,7 +82,6 @@
                 android:layout_gravity="top"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:focusable="true"
-                android:nextFocusLeft="@+id/container"
                 android:padding="12dp"
                 app:srcCompat="@drawable/ic_baseline_more_vert_24" />
 

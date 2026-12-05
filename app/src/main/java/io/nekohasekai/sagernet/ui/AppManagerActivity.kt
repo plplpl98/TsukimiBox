@@ -273,6 +273,13 @@ class AppManagerActivity : ThemedActivity() {
             appsAdapter.filter.filter(binding.search.text?.toString() ?: "")
         }
 
+        if (SagerNet.isTv) {
+            binding.list.isFocusable = false
+            if (savedInstanceState == null) {
+                binding.bypassGroup.findViewById<View>(binding.bypassGroup.checkedChipId)?.requestFocus()
+            }
+        }
+
         instance = this
         loadApps()
     }

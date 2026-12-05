@@ -3,7 +3,6 @@ package io.nekohasekai.sagernet.ui
 import android.content.Intent
 import android.os.Bundle
 import android.text.format.Formatter
-import android.view.KeyEvent
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
@@ -113,23 +112,8 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group),
 
     }
 
-    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
-        if (SagerNet.isTv && ::groupListView.isInitialized) {
-            when (keyCode) {
-                KeyEvent.KEYCODE_DPAD_UP,
-                KeyEvent.KEYCODE_DPAD_DOWN,
-                KeyEvent.KEYCODE_DPAD_LEFT,
-                KeyEvent.KEYCODE_DPAD_RIGHT -> Unit
-
-                else -> if (!groupListView.hasFocus()) groupListView.requestFocus()
-            }
-        }
-        return super.onKeyDown(keyCode, event)
-    }
-
     override fun focusContent(): Boolean {
-        if (!::groupListView.isInitialized) return false
-        return groupListView.requestFocus()
+        return view?.findViewById<RecyclerView>(R.id.group_list)?.requestFocus() == true
     }
 
     override fun onMenuItemClick(item: MenuItem): Boolean {
@@ -406,7 +390,11 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group),
         fun bind(group: ProxyGroup) {
             proxyGroup = group
 
-            itemView.setOnClickListener { }
+            if (SagerNet.isTv) {
+                itemView.setOnClickListener { optionsButton.performClick() }
+            } else {
+                itemView.setOnClickListener { }
+            }
 
             editButton.isGone = proxyGroup.ungrouped
             updateButton.isInvisible = proxyGroup.type != GroupType.SUBSCRIPTION
@@ -462,6 +450,15 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group),
                 subscriptionUpdateProgress.isVisible = false
                 updateButton.isInvisible = proxyGroup.type != GroupType.SUBSCRIPTION
                 editButton.isGone = proxyGroup.ungrouped
+            }
+
+            if (SagerNet.isTv) {
+                itemView.nextFocusRightId = if (editButton.isVisible) editButton.id else optionsButton.id
+                editButton.nextFocusLeftId = itemView.id
+                editButton.nextFocusRightId = optionsButton.id
+                optionsButton.nextFocusLeftId = if (editButton.isVisible) editButton.id else itemView.id
+                optionsButton.nextFocusRightId = if (updateButton.isVisible) updateButton.id else View.NO_ID
+                updateButton.nextFocusLeftId = optionsButton.id
             }
 
             val subscription = proxyGroup.subscription

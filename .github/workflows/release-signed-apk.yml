@@ -36,11 +36,6 @@ on:
         required: false
         default: false
         type: boolean
-      save_keystore:
-        description: "Upload Keystore as Workflow Artifact (for backup) / 上传签名密钥库为 Artifact (用于备份)"
-        required: false
-        default: true
-        type: boolean
 
 permissions:
   contents: write
@@ -170,108 +165,6 @@ jobs:
           rm -rf app/libs/libcore.aar app/executableSo/*.so app/executableSo/*/*.so
           bash ./run lib core
 
-      - name: Restore Signing Keystore Cache / 恢复签名密钥库缓存
-        id: cache-signing-keystore
-        uses: actions/cache@v4
-        with:
-          path: .signing_cache
-          key: tsukimibox-signing-keystore-v1
-
-      - name: Setup Signing Keystore / 配置签名密钥库
-        id: keystore
-        env:
-          SECRET_KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          SECRET_KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
-          SECRET_ALIAS_NAME: ${{ secrets.ALIAS_NAME }}
-          SECRET_ALIAS_PASS: ${{ secrets.ALIAS_PASS }}
-        run: |
-          echo "=== Setting up Signing Keystore ==="
-          mkdir -p .signing_cache keystore_backup
-
-          LEGACY_HASH="c49f0d17b35b8e6620a20eced4b8a14274a3050592543e6a67aa7cc52bca1599"
-          if [ -f release.keystore ]; then
-            CURRENT_HASH=$(sha256sum release.keystore | awk '{print $1}')
-            if [ "$CURRENT_HASH" = "$LEGACY_HASH" ]; then
-              echo "Detected legacy upstream keystore with unknown password, removing..."
-              rm -f release.keystore
-            fi
-          fi
-
-          DEFAULT_KEYSTORE_PASS="tsukimibox_release_2026"
-          DEFAULT_ALIAS_NAME="tsukimibox"
-          DEFAULT_ALIAS_PASS="tsukimibox_release_2026"
-
-          if [ -n "$SECRET_KEYSTORE_BASE64" ]; then
-            echo "Priority 1: Restoring keystore from GitHub Secrets..."
-            echo "$SECRET_KEYSTORE_BASE64" | base64 -d > release.keystore
-            KEYSTORE_PASS="${SECRET_KEYSTORE_PASS:-$DEFAULT_KEYSTORE_PASS}"
-            ALIAS_NAME="${SECRET_ALIAS_NAME:-$DEFAULT_ALIAS_NAME}"
-            ALIAS_PASS="${SECRET_ALIAS_PASS:-$KEYSTORE_PASS}"
-          elif [ -f .signing_cache/release.keystore ]; then
-            echo "Priority 2: Restoring persistent keystore from Actions Cache..."
-            cp .signing_cache/release.keystore release.keystore
-            if [ -f .signing_cache/credentials.env ]; then
-              source .signing_cache/credentials.env
-            else
-              KEYSTORE_PASS="$DEFAULT_KEYSTORE_PASS"
-              ALIAS_NAME="$DEFAULT_ALIAS_NAME"
-              ALIAS_PASS="$DEFAULT_ALIAS_PASS"
-            fi
-          elif [ -f release.keystore ]; then
-            echo "Priority 3: Using pre-existing release.keystore in workspace..."
-            KEYSTORE_PASS="${SECRET_KEYSTORE_PASS:-$DEFAULT_KEYSTORE_PASS}"
-            ALIAS_NAME="${SECRET_ALIAS_NAME:-$DEFAULT_ALIAS_NAME}"
-            ALIAS_PASS="${SECRET_ALIAS_PASS:-$KEYSTORE_PASS}"
-          else
-            echo "Priority 4: Generating persistent baseline release.keystore..."
-            KEYSTORE_PASS="$DEFAULT_KEYSTORE_PASS"
-            ALIAS_NAME="$DEFAULT_ALIAS_NAME"
-            ALIAS_PASS="$DEFAULT_ALIAS_PASS"
-            keytool -genkeypair -v \
-              -keystore release.keystore \
-              -alias "${ALIAS_NAME}" \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000 \
-              -storepass "${KEYSTORE_PASS}" \
-              -keypass "${ALIAS_PASS}" \
-              -dname "CN=TsukimiBox, OU=Release, O=TsukimiBox, L=Tokyo, ST=Tokyo, C=JP"
-          fi
-
-          # Synchronize active keystore and credentials to cache
-          cp release.keystore .signing_cache/release.keystore
-          {
-            echo "KEYSTORE_PASS=${KEYSTORE_PASS}"
-            echo "ALIAS_NAME=${ALIAS_NAME}"
-            echo "ALIAS_PASS=${ALIAS_PASS}"
-          } > .signing_cache/credentials.env
-
-          # Populate local.properties and environment variables for Gradle
-          echo "KEYSTORE_PASS=${KEYSTORE_PASS}" >> local.properties
-          echo "ALIAS_NAME=${ALIAS_NAME}" >> local.properties
-          echo "ALIAS_PASS=${ALIAS_PASS}" >> local.properties
-
-          echo "KEYSTORE_PASS=${KEYSTORE_PASS}" >> $GITHUB_ENV
-          echo "ALIAS_NAME=${ALIAS_NAME}" >> $GITHUB_ENV
-          echo "ALIAS_PASS=${ALIAS_PASS}" >> $GITHUB_ENV
-
-          # Prepare keystore backup artifact and base64 export
-          cp release.keystore keystore_backup/
-          base64 -w 0 release.keystore > keystore_backup/keystore_base64.txt
-          {
-            echo "Keystore File: release.keystore"
-            echo "Alias: ${ALIAS_NAME}"
-            echo "Keystore Password: ${KEYSTORE_PASS}"
-            echo "Key Password: ${ALIAS_PASS}"
-            echo ""
-            echo "================================================================================"
-            echo "Notice: To permanently fix signatures across all CI runners and clean caches:"
-            echo "1. Copy the content of 'keystore_base64.txt' into GitHub Repository Secret 'KEYSTORE_BASE64'."
-            echo "2. Add 'KEYSTORE_PASS', 'ALIAS_NAME', and 'ALIAS_PASS' to Secrets if customized."
-            echo "================================================================================"
-          } > keystore_backup/credentials.txt
-          echo "Signing Keystore configuration completed successfully."
-
       - name: Prepare Assets (GeoIP / GeoSite) / 准备路由规则资源 (GeoIP / GeoSite)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -281,33 +174,80 @@ jobs:
       - name: Build Signed APK / 构建已签名 APK
         env:
           BUILD_PLUGIN: none
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          ALIAS_NAME: ${{ secrets.ALIAS_NAME }}
+          ALIAS_PASS: ${{ secrets.ALIAS_PASS }}
+          EXPECTED_CERT_SHA256: ${{ vars.APK_SIGNING_CERT_SHA256 }}
           FLAVOR: ${{ steps.meta.outputs.flavor }}
         run: |
+          set -euo pipefail
+          if [[ -z "$KEYSTORE_BASE64" || -z "$KEYSTORE_PASS" || -z "$ALIAS_NAME" || -z "$ALIAS_PASS" ]]; then
+            echo '::error::Configure KEYSTORE_BASE64, KEYSTORE_PASS, ALIAS_NAME, and ALIAS_PASS before signing.'
+            exit 1
+          fi
+          EXPECTED_SHA256=$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')
+          if [[ ! "$EXPECTED_SHA256" =~ ^[0-9a-f]{64}$ ]]; then
+            echo '::error::Configure APK_SIGNING_CERT_SHA256 with the approved certificate fingerprint.'
+            exit 1
+          fi
+
+          umask 077
+          rm -f -- release.keystore
+          trap 'rm -f -- release.keystore' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > release.keystore
+          unset KEYSTORE_BASE64
+          umask 022
+
           if [ "$FLAVOR" = "preview" ]; then
             TASK="assemblePreviewRelease"
           else
             TASK="assembleOssRelease"
           fi
           echo "Running ./gradlew app:${TASK}..."
-          bash ./gradlew "app:${TASK}"
+          bash ./gradlew --no-daemon "app:${TASK}"
+
+      - name: Remove Temporary Signing Keystore
+        if: always()
+        run: rm -f -- release.keystore
 
       - name: Verify Signatures & Prepare Release Assets / 验证签名并准备发布资产
+        env:
+          EXPECTED_CERT_SHA256: ${{ vars.APK_SIGNING_CERT_SHA256 }}
         run: |
-          echo "=== Verifying APK Signatures & Preparing Release Assets ==="
-          mkdir -p release_assets
-          APKSIGNER=$(find ${ANDROID_HOME}/build-tools -name "apksigner" | sort -V | tail -n 1)
-          echo "Using apksigner: ${APKSIGNER}"
+          set -euo pipefail
+          EXPECTED_SHA256=$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')
+          if [[ ! "$EXPECTED_SHA256" =~ ^[0-9a-f]{64}$ ]]; then
+            echo '::error::Configure APK_SIGNING_CERT_SHA256 with the approved certificate fingerprint.'
+            exit 1
+          fi
 
-          CERT_SHA256=""
-          for apk in $(find app/build/outputs/apk -name "*.apk" | sort); do
-            echo "----------------------------------------"
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)
+          if [[ ! -x "$APKSIGNER" ]]; then
+            echo '::error::Android SDK apksigner is unavailable.'
+            exit 1
+          fi
+          mapfile -d '' -t APKS < <(find app/build/outputs/apk -type f -name '*.apk' -print0 | sort -z)
+          if (( ${#APKS[@]} == 0 )); then
+            echo '::error::No APKs found to verify.'
+            exit 1
+          fi
+          for apk in "${APKS[@]}"; do
             echo "Verifying: $apk"
-            CERT_OUTPUT=$("$APKSIGNER" verify --verbose --print-certs "$apk" || true)
-            echo "$CERT_OUTPUT"
-            if [ -z "$CERT_SHA256" ]; then
-              CERT_SHA256=$(echo "$CERT_OUTPUT" | grep -m 1 "SHA-256 digest:" | awk -F': ' '{print $2}' | tr -d '\r\n ')
+            if ! "$APKSIGNER" verify --verbose --print-certs "$apk" | awk -v expected="$EXPECTED_SHA256" '
+              /^Signer #[0-9]+ certificate SHA-256 digest: / {
+                count++
+                if (tolower($NF) != expected) invalid = 1
+              }
+              END { exit (count != 1 || invalid) }
+            '; then
+              echo '::error::APK verification failed or its signer did not match the approved certificate.'
+              exit 1
             fi
+          done
 
+          mkdir -p release_assets
+          for apk in "${APKS[@]}"; do
             base_name=$(basename "$apk")
             new_name="${base_name/#NekoBox-/TsukimiBox-}"
             cp "$apk" "release_assets/$new_name"
@@ -347,13 +287,6 @@ jobs:
             release_assets/*.apk
             release_assets/SHA256SUMS.txt
 
-      - name: Upload Keystore Artifact / 上传签名密钥库备份产物
-        if: always() && steps.keystore.outcome == 'success' && (github.event_name != 'workflow_dispatch' || inputs.save_keystore != false)
-        uses: actions/upload-artifact@v4
-        with:
-          name: TsukimiBox-Signing-Keystore
-          path: keystore_backup/
-
       - name: Publish to GitHub Release / 发布至 GitHub Release
         uses: softprops/action-gh-release@v2
         with:
@@ -388,7 +321,6 @@ jobs:
             "$GITHUB_WORKSPACE/build-outputs" \
             "$GITHUB_WORKSPACE/dist" \
             "$GITHUB_WORKSPACE/release_assets" \
-            "$GITHUB_WORKSPACE/keystore_backup" \
             "$HOME/.gradle/caches/build-cache-"* \
             "$HOME/.gradle/caches/transforms-"* \
             "$HOME/.gradle/caches/journal-"* \

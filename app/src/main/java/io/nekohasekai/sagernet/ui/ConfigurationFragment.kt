@@ -10,7 +10,6 @@ import android.text.SpannableStringBuilder
 import android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
 import android.text.format.Formatter
 import android.text.style.ForegroundColorSpan
-import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.MenuItem
 import android.view.MotionEvent
@@ -270,11 +269,7 @@ class ConfigurationFragment @JvmOverloads constructor(
         DataStore.profileCacheStore.registerChangeListener(this)
 
         if (SagerNet.isTv) {
-            groupPager.post {
-                getCurrentGroupFragment()?.view
-                    ?.findViewById<RecyclerView>(R.id.configuration_list)
-                    ?.requestFocus()
-            }
+            groupPager.post { focusContent() }
         }
     }
 
@@ -307,18 +302,11 @@ class ConfigurationFragment @JvmOverloads constructor(
         super.onDestroy()
     }
 
-    override fun onKeyDown(ketCode: Int, event: KeyEvent): Boolean {
-        val fragment = getCurrentGroupFragment()
-        fragment?.configurationListView?.apply {
-            if (!hasFocus()) requestFocus()
-        }
-        return super.onKeyDown(ketCode, event)
-    }
-
     override fun focusContent(): Boolean {
-        val fragment = getCurrentGroupFragment() ?: return false
-        val listView = fragment.view?.findViewById<RecyclerView>(R.id.configuration_list) ?: return false
-        return listView.requestFocus()
+        if (!::groupPager.isInitialized || view == null) return false
+        val group = adapter.groupList.getOrNull(groupPager.currentItem) ?: return false
+        val fragment = childFragmentManager.findFragmentByTag("f${group.id}")
+        return fragment?.view?.findViewById<RecyclerView>(R.id.configuration_list)?.requestFocus() == true
     }
 
     private val importFile =
@@ -1145,7 +1133,7 @@ class ConfigurationFragment @JvmOverloads constructor(
                 onViewCreated(requireView(), null)
             }
             checkOrderMenu()
-            configurationListView.requestFocus()
+            if (select && SagerNet.isTv) configurationListView.requestFocus()
         }
 
         fun checkOrderMenu() {
@@ -1642,6 +1630,8 @@ class ConfigurationFragment @JvmOverloads constructor(
                 } else {
                     profileStatus.setOnClickListener(null)
                 }
+                profileStatus.isClickable = proxyEntity.status == 3
+                if (SagerNet.isTv) profileStatus.isFocusable = profileStatus.isClickable
 
                 editButton.setOnClickListener {
                     it.context.startActivity(
@@ -1673,9 +1663,15 @@ class ConfigurationFragment @JvmOverloads constructor(
                     val started =
                         selected && DataStore.serviceState.started && DataStore.currentProfile == proxyEntity.id
                     onMainDispatcher {
+                        if (entity !== proxyEntity) return@onMainDispatcher
                         editButton.isEnabled = !started
                         removeButton.isEnabled = !started
                         selectedView.visibility = if (selected) View.VISIBLE else View.INVISIBLE
+                        if (SagerNet.isTv) {
+                            editButton.isFocusable = editButton.isEnabled
+                            removeButton.isFocusable = removeButton.isEnabled
+                            updateActionFocus()
+                        }
                     }
 
                     fun showShare(anchor: View) {
@@ -1706,6 +1702,7 @@ class ConfigurationFragment @JvmOverloads constructor(
 
                     if (!(select || proxyEntity.type == ProxyEntity.TYPE_CHAIN)) {
                         onMainDispatcher {
+                            if (entity !== proxyEntity) return@onMainDispatcher
                             shareLayer.setBackgroundColor(Color.TRANSPARENT)
                             shareButton.setImageResource(R.drawable.ic_social_share)
                             shareButton.setColorFilter(Color.GRAY)
@@ -1718,6 +1715,16 @@ class ConfigurationFragment @JvmOverloads constructor(
                     }
                 }
 
+            }
+
+            private fun updateActionFocus() {
+                val actions = listOf(editButton, shareLayout, removeButton, profileStatus)
+                    .filter { it.isVisible && it.isEnabled && it.isFocusable }
+                view.nextFocusRightId = actions.firstOrNull()?.id ?: View.NO_ID
+                actions.forEachIndexed { index, action ->
+                    action.nextFocusLeftId = actions.getOrNull(index - 1)?.id ?: view.id
+                    action.nextFocusRightId = actions.getOrNull(index + 1)?.id ?: View.NO_ID
+                }
             }
 
             var currentName = ""

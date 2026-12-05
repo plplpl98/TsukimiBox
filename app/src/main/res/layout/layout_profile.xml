@@ -22,7 +22,6 @@
         android:id="@+id/content_lin"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:focusable="true"
         android:orientation="horizontal">
 
         <LinearLayout
@@ -38,7 +37,6 @@
 
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:nextFocusRight="@+id/edit"
             android:orientation="vertical">
 
             <LinearLayout
@@ -84,8 +82,7 @@
                     android:layout_gravity="top"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/share"
-                    android:focusable="true"
-                    android:nextFocusLeft="@+id/container">
+                    android:focusable="true">
 
                     <LinearLayout
                         android:id="@+id/share_layer"
