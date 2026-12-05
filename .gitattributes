@@ -1,0 +1,20 @@
+# Normalise text files to LF in the repository and in every checkout.
+# Shell scripts and the Gradle wrapper must stay LF or they break on Linux CI,
+# which is how CRLF ended up in buildScript/ before this file existed.
+* text=auto eol=lf
+
+*.bat text eol=crlf
+
+# Binary assets: never touch these.
+*.png binary
+*.jpg binary
+*.webp binary
+*.ttf binary
+*.otf binary
+*.zip binary
+*.jar binary
+*.aar binary
+*.so binary
+*.keystore binary
+*.jks binary
+*.der binary
