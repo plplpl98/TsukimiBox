@@ -39,6 +39,8 @@ jobs:
     name: Build Signed APK
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    permissions:
+      contents: write
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -186,38 +188,24 @@ jobs:
           path: arm-apks/*.apk
           if-no-files-found: error
 
-  publish-release:
-    name: Publish Release
-    needs: build
-    if: github.event_name == 'push' || inputs.publish_release == true
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    permissions:
-      contents: write
-    steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v4
-
+      # 构建完直接发布：不再拆独立 publish job，避免 artifacts 中转与权限分裂。
       - name: Resolve Version
         id: version
+        if: github.event_name == 'push' || inputs.publish_release == true
         run: |
           VERSION=$(tr -d '\r' < nb4a.properties | sed -n 's/^VERSION_NAME=//p')
           if [ -z "$VERSION" ]; then echo "VERSION_NAME not found"; exit 1; fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "Resolved version: $VERSION"
 
-      - name: Download Build Artifacts
-        uses: actions/download-artifact@v4
-        with:
-          path: release_assets
-
       - name: Prepare release assets
+        if: github.event_name == 'push' || inputs.publish_release == true
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           mkdir -p upload
           # 构建产物已按 TsukimiBox-<版本>-<abi>.apk 命名，直接整体搬运并校验架构齐全。
-          cp release_assets/TsukimiBox-ARM-APKs/*.apk upload/
+          cp arm-apks/*.apk upload/
           for abi in arm64-v8a armeabi-v7a; do
             test -f "upload/TsukimiBox-$VERSION-$abi.apk" \
               || { echo "::error::Missing $abi APK in release assets."; exit 1; }
@@ -227,6 +215,7 @@ jobs:
           (cd upload && sha256sum *.apk *.zip > SHA256SUMS.txt)
 
       - name: Publish verified release
+        if: github.event_name == 'push' || inputs.publish_release == true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ steps.version.outputs.version }}
@@ -260,7 +249,6 @@ jobs:
             "$GITHUB_WORKSPACE"/*/build \
             "$GITHUB_WORKSPACE/build-outputs" \
             "$GITHUB_WORKSPACE/dist" \
-            "$GITHUB_WORKSPACE/release_assets" \
             "$HOME/.gradle/caches/build-cache-"* \
             "$HOME/.gradle/caches/transforms-"* \
             "$HOME/.gradle/caches/journal-"* \
