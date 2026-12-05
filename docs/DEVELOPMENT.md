@@ -73,16 +73,16 @@ python3 buildScript/verify-apk-signatures.py "$ANDROID_HOME/build-tools/35.0.1/a
 版本号**只有一处**来源：[`nb4a.properties`](../nb4a.properties)。
 
 ```properties
-VERSION_NAME=1.0.4      # 展示版本，同时是 Release tag（v1.0.4）与 APK 文件名
-PRE_VERSION_NAME=pre-1.0.4
-VERSION_CODE=5          # 内部版本，实际 versionCode = VERSION_CODE * 5
+VERSION_NAME=1.0.5      # 展示版本，同时是 Release tag（v1.0.5）与 APK 文件名
+PRE_VERSION_NAME=pre-1.0.5
+VERSION_CODE=6          # 内部版本，实际 versionCode = VERSION_CODE * 5
 ```
 
 发版流程：
 
 1. 改 `nb4a.properties` 的 `VERSION_NAME` / `PRE_VERSION_NAME` / `VERSION_CODE`
 2. 写 `RELEASE_NOTES.md`（`publish-release` job 用它作 GitHub Release 正文）
-3. 需要实机验收时同步更新 `docs/v1.0.4-device-check.md` 这类清单
+3. 需要实机验收时，按需新增 `docs/v1.0.x-device-check.md` 这类清单（例如 v1.0.4 的验收清单可作模板）
 4. 提交并推送，Actions → **Build Signed APK** → Run workflow（`flavor=oss`，`publish_release=true`）
 5. 流水线会自动：编译 → 校验原生库 → 校验签名 → 归档 → 创建/更新 Release → 上传 APK、`SHA256SUMS.txt`、源码包
 
@@ -121,7 +121,7 @@ VERSION_CODE=5          # 内部版本，实际 versionCode = VERSION_CODE * 5
 - 功能分支：`feat/*`，合入 `main` 后删除
 - 发版分支：历史上用过 `tv-v1.0.3` 这类版本分支，**新流程不建版本分支**，直接用 tag 标记已发布提交
 
-tag 与 Release 一一对应：`v1.0.4` ↔ `TsukimiBox 1.0.4`。发布完成后不要再移动 tag。
+tag 与 Release 一一对应：`v1.0.5` ↔ `TsukimiBox 1.0.5`。发布完成后不要再移动 tag。
 
 ## 7. 常见问题
 
