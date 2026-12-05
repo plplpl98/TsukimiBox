@@ -243,6 +243,14 @@
     <string name="add_profile_methods_scan_qr_code">扫描二维码</string>
     <string name="add_profile_methods_manual_settings">手动输入</string>
     <string name="undo">还原</string>
+    <plurals name="removed">
+        <item quantity="one">已移除 %d 个</item>
+        <item quantity="other">已移除 %d 个</item>
+    </plurals>
+    <plurals name="added">
+        <item quantity="one">已添加 %d 个</item>
+        <item quantity="other">已添加 %d 个</item>
+    </plurals>
     <string name="insecure">不安全</string>
     <string name="deprecated">已废弃</string>
     <string name="connecting">正在连接…</string>

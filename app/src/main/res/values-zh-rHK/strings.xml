@@ -244,6 +244,14 @@
     <string name="add_profile_methods_scan_qr_code">掃描 QR 碼</string>
     <string name="add_profile_methods_manual_settings">手動設定</string>
     <string name="undo">復原</string>
+    <plurals name="removed">
+        <item quantity="one">已移除 %d 個</item>
+        <item quantity="other">已移除 %d 個</item>
+    </plurals>
+    <plurals name="added">
+        <item quantity="one">已新增 %d 個</item>
+        <item quantity="other">已新增 %d 個</item>
+    </plurals>
     <string name="insecure">不安全</string>
     <string name="deprecated">已被取代</string>
     <string name="connecting">正在連線…</string>
@@ -278,6 +286,8 @@
     <string name="route_warn">請在新增客製化規則前閱讀文件，否則您可能會無法連線至網際網路。</string>
     <string name="lines">%d 行</string>
     <string name="night_mode">夜間模式</string>
+    <string name="dynamic_color">動態取色（Material You）</string>
+    <string name="dynamic_color_summary">在 Android 12 及以上從系統桌布生成配色，會覆蓋主題顏色</string>
     <string name="follow_system">跟隨系統</string>
     <string name="enable">啟用</string>
     <string name="disable">停用</string>
@@ -551,4 +561,12 @@
     <string name="cag_language">語言</string>
     <string name="app_language">應用語言</string>
     <string name="language_system">跟隨系統</string>
+    <string name="root_superuser_label">Root (系統超級使用者)</string>
+    <string name="root_traffic_takeover">強制接管 Root 流量 (ip rule)</string>
+    <string name="root_traffic_takeover_summary">VPN 啟動時透過 su 注入針對 UID=0 的高優先級策略路由，防止系統規則繞過 Root 流量</string>
+    <string name="flashlight">手電筒</string>
+    <string name="create_preferences_error">建立偏好設定失敗，請重試</string>
+    <string name="non_existent_outbound_warning">警告：%1$s：指定的出站不存在</string>
+    <string name="start_foreground_error">啟動背景服務失敗：%1$s</string>
+    <string name="sn_link">SN 連結</string>
 </resources>
