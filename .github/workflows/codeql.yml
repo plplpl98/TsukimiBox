@@ -63,6 +63,18 @@ jobs:
         languages: ${{ matrix.language }}
         build-mode: ${{ matrix.build-mode }}
 
+    - name: Configure SDK/NDK paths
+      if: matrix.language == 'java-kotlin'
+      env:
+        ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
+      run: |
+        SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+        if [ ! -x "$SDKMANAGER" ]; then SDKMANAGER="$(command -v sdkmanager)"; fi
+        echo "sdk.dir=${ANDROID_HOME}" > local.properties
+        echo "ndk.dir=${ANDROID_NDK_HOME}" >> local.properties
+        yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+        "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.1" > /dev/null
+
     - name: Build LibCore and Dependencies
       if: matrix.language == 'java-kotlin'
       env:
@@ -71,17 +83,6 @@ jobs:
         chmod +x run
         ./run lib core
         ./run lib assets
-
-    - name: Setup Android SDK
-      if: matrix.language == 'java-kotlin'
-      uses: android-actions/setup-android@v3
-
-    - name: Configure SDK/NDK paths
-      if: matrix.language == 'java-kotlin'
-      run: |
-        echo "sdk.dir=${ANDROID_HOME}" > local.properties
-        echo "ndk.dir=${{ steps.setup-ndk.outputs.ndk-path }}" >> local.properties
-        sdkmanager "platforms;android-35" "build-tools;35.0.1" > /dev/null || true
 
     - name: Build Java/Kotlin with Gradle
       if: matrix.language == 'java-kotlin'

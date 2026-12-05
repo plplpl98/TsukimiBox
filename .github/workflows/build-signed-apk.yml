@@ -232,10 +232,11 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           TAG="v$VERSION"
-          if gh release view "$TAG" --json isDraft --jq .isDraft > draft-state; then
-            test "$(cat draft-state)" = true
-            gh release edit "$TAG" --target "$GITHUB_SHA" --notes-file RELEASE_NOTES.md
+          if gh release view "$TAG" --json isDraft --jq .isDraft > draft-state 2>/dev/null; then
+            echo "Release $TAG already exists (draft=$(cat draft-state)); updating it in place."
+            gh release edit "$TAG" --target "$GITHUB_SHA" --title "TsukimiBox $VERSION" --notes-file RELEASE_NOTES.md
           else
+            echo "Creating a new draft release $TAG."
             gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "TsukimiBox $VERSION" --notes-file RELEASE_NOTES.md
           fi
           gh release upload "$TAG" upload/* --clobber
