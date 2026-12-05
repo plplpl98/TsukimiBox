@@ -2,8 +2,11 @@ package io.nekohasekai.sagernet.ui
 
 import android.os.Bundle
 import android.view.View
+import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import androidx.viewpager2.adapter.FragmentStateAdapter
+import androidx.viewpager2.widget.ViewPager2
+import com.google.android.material.tabs.TabLayout
 import com.google.android.material.tabs.TabLayoutMediator
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.databinding.LayoutToolsBinding
@@ -27,6 +30,22 @@ class ToolsFragment : ToolbarFragment(R.layout.layout_tools) {
                 true
             }
         }.attach()
+    }
+
+    override fun focusContent(): Boolean {
+        val root = view ?: return false
+        val tabLayout = root.findViewById<TabLayout>(R.id.tools_tab)
+        if (tabLayout != null) {
+            tabLayout.getTabAt(tabLayout.selectedTabPosition)?.view?.let {
+                if (it.requestFocus()) return true
+            }
+        }
+        val pager = root.findViewById<ViewPager2>(R.id.tools_pager)
+        if (pager != null) {
+            val page = (pager.getChildAt(0) as? ViewGroup)?.getChildAt(pager.currentItem)
+            if (page?.requestFocus() == true) return true
+        }
+        return false
     }
 
     inner class ToolsAdapter(val tools: List<Fragment>) : FragmentStateAdapter(this) {

@@ -21,6 +21,9 @@ class WebviewFragment : ToolbarFragment(R.layout.layout_webview), Toolbar.OnMenu
 
     lateinit var mWebView: WebView
 
+    override fun focusContent(): Boolean =
+        view?.findViewById<View>(R.id.webview)?.requestFocus() == true
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)

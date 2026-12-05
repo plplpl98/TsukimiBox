@@ -2,6 +2,7 @@ package io.nekohasekai.sagernet.widget
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.os.SystemClock
 import android.text.format.Formatter
 import android.util.AttributeSet
 import android.view.View
@@ -27,14 +28,19 @@ class StatsBar @JvmOverloads constructor(
     context: Context, attrs: AttributeSet? = null,
     defStyleAttr: Int = R.attr.bottomAppBarStyle,
 ) : BottomAppBar(context, attrs, defStyleAttr) {
+    private var viewsBound = false
     private lateinit var statusText: TextView
     private lateinit var txText: TextView
     private lateinit var rxText: TextView
+    private lateinit var progress: View
     private lateinit var behavior: YourBehavior
 
     var allowShow = true
     private var connectionTest: Job? = null
     private var barTransition: Job? = null
+    private var statusReset: Job? = null
+    private var idleStatus: CharSequence = ""
+    private var testing = false
 
     override fun getBehavior(): YourBehavior {
         if (!this::behavior.isInitialized) behavior = YourBehavior { allowShow }
@@ -72,33 +78,61 @@ class StatsBar @JvmOverloads constructor(
         }
     }
 
+    override fun onFinishInflate() {
+        super.onFinishInflate()
+        bindViews()
+    }
+
+    /**
+     * Views used to be looked up inside setOnClickListener, which made every
+     * call before the listener was installed crash-y and kept the row from
+     * showing a ripple. Bind them once, right after inflation instead.
+     */
+    private fun bindViews() {
+        if (viewsBound) return
+        statusText = findViewById<TextView>(R.id.status) ?: return
+        txText = findViewById<TextView>(R.id.tx) ?: return
+        rxText = findViewById<TextView>(R.id.rx) ?: return
+        progress = findViewById<View>(R.id.test_progress) ?: return
+        // The row owns the ripple background, forward its clicks to the bar.
+        findViewById<View>(R.id.stats_content)?.setOnClickListener { performClick() }
+        viewsBound = true
+    }
 
     override fun setOnClickListener(l: OnClickListener?) {
-        statusText = findViewById(R.id.status)
-        txText = findViewById(R.id.tx)
-        rxText = findViewById(R.id.rx)
         super.setOnClickListener(l)
+        bindViews()
     }
 
     private fun setStatus(text: CharSequence) {
-        statusText.text = text
+        bindViews()
+        if (!viewsBound) return
         TooltipCompat.setTooltipText(this, text)
+        if (statusText.text.toString() == text.toString()) return
+        statusText.animate().cancel()
+        statusText.animate().alpha(0f).setDuration(80L).withEndAction {
+            statusText.text = text
+            statusText.animate().alpha(1f).setDuration(120L).start()
+        }.start()
     }
 
     fun changeState(state: BaseService.State) {
+        bindViews()
         val activity = context.findActivity() as? MainActivity ?: return
-        connectionTest?.cancel()
+        cancelTest()
         val connected = state == BaseService.State.Connected
         isEnabled = connected
         isClickable = connected
         hideOnScroll = connected
+        findViewById<View>(R.id.stats_content)?.isEnabled = connected
         if (!connected) updateSpeed(0, 0)
-        setStatus(context.getText(when (state) {
+        idleStatus = context.getText(when (state) {
             BaseService.State.Connected -> R.string.vpn_connected
             BaseService.State.Connecting -> R.string.connecting
             BaseService.State.Stopping -> R.string.stopping
             else -> R.string.not_connected
-        }))
+        })
+        setStatus(idleStatus)
         barTransition?.cancel()
         barTransition = activity.lifecycleScope.launch {
             delay(100L)
@@ -110,38 +144,73 @@ class StatsBar @JvmOverloads constructor(
 
     @SuppressLint("SetTextI18n")
     fun updateSpeed(txRate: Long, rxRate: Long) {
-        txText.text = "▲  ${
-            context.getString(
-                R.string.speed, Formatter.formatFileSize(context, txRate)
-            )
-        }"
-        rxText.text = "▼  ${
-            context.getString(
-                R.string.speed, Formatter.formatFileSize(context, rxRate)
-            )
-        }"
+        bindViews()
+        if (!viewsBound) return
+        txText.text = "▲  ${context.getString(
+            R.string.speed, Formatter.formatFileSize(context, txRate)
+        )}"
+        rxText.text = "▼  ${context.getString(
+            R.string.speed, Formatter.formatFileSize(context, rxRate)
+        )}"
+    }
+
+    private fun cancelTest() {
+        connectionTest?.cancel()
+        connectionTest = null
+        statusReset?.cancel()
+        statusReset = null
+        if (viewsBound && testing) {
+            testing = false
+            progress.visibility = View.GONE
+        }
     }
 
     fun testConnection() {
+        bindViews()
         val activity = context.findActivity() as? MainActivity ?: return
-        if (!isEnabled || connectionTest?.isActive == true) return
+        if (!viewsBound || !isEnabled || connectionTest?.isActive == true) return
+        statusReset?.cancel()
+        statusReset = null
+        testing = true
+        progress.visibility = View.VISIBLE
         setStatus(context.getText(R.string.connection_test_testing))
         val useHttps = DataStore.connectionTestURL.startsWith("https://")
         connectionTest = activity.lifecycleScope.launch {
-            try {
+            val started = SystemClock.elapsedRealtime()
+            var failed = false
+            val result = try {
                 val elapsed = withContext(Dispatchers.IO) { activity.urlTest() }
-                setStatus(context.getString(
+                context.getString(
                     if (useHttps) R.string.connection_test_available
                     else R.string.connection_test_available_http,
                     elapsed
-                ))
+                )
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Logs.w(e.toString())
-                setStatus(context.getText(R.string.vpn_connected))
-                activity.snackbar(context.getString(R.string.connection_test_error, e.readableMessage)).show()
+                failed = true
+                activity.snackbar(
+                    context.getString(R.string.connection_test_error, e.readableMessage)
+                ).show()
+                context.getText(R.string.connection_test_fail)
+            }
+            // Keep the spinner up for a moment so a fast reply never flashes.
+            val spent = SystemClock.elapsedRealtime() - started
+            if (spent < MIN_TEST_DURATION) delay(MIN_TEST_DURATION - spent)
+            testing = false
+            progress.visibility = View.GONE
+            setStatus(result)
+            statusReset = activity.lifecycleScope.launch {
+                delay(if (failed) FAIL_RESULT_SHOW else SUCCESS_RESULT_SHOW)
+                setStatus(idleStatus)
             }
         }
+    }
+
+    companion object {
+        private const val MIN_TEST_DURATION = 400L
+        private const val SUCCESS_RESULT_SHOW = 3_000L
+        private const val FAIL_RESULT_SHOW = 5_000L
     }
 }

@@ -53,6 +53,15 @@ class AboutFragment : ToolbarFragment(R.layout.layout_about) {
         }
     }
 
+    override fun focusContent(): Boolean {
+        val root = view ?: return false
+        root.findViewById<RecyclerView>(R.id.mal_recyclerview)?.let {
+            if (it.requestFocus()) return true
+        }
+        return root.findViewById<View>(R.id.title_card)?.requestFocus() == true ||
+            root.findViewById<View>(R.id.about_scroll)?.requestFocus() == true
+    }
+
     class AboutContent : MaterialAboutFragment() {
 
         val requestIgnoreBatteryOptimizations = registerForActivityResult(

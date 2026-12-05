@@ -135,6 +135,22 @@ class TrafficMonitorFragment : ToolbarFragment(R.layout.layout_traffic_monitor),
         loadData()
     }
 
+    override fun focusContent(): Boolean {
+        val root = view ?: return false
+        if (!this::binding.isInitialized) return false
+        val listId = if (binding.layoutAppViewContainer.visibility == View.VISIBLE) {
+            R.id.rv_app_traffic
+        } else {
+            R.id.rv_breakdown
+        }
+        val listView = root.findViewById<RecyclerView>(listId)
+        if (listView != null && (listView.adapter?.itemCount ?: 0) > 0 && listView.requestFocus()) {
+            return true
+        }
+        val tabLayout = root.findViewById<TabLayout>(R.id.traffic_tab)
+        return tabLayout?.getTabAt(tabLayout.selectedTabPosition)?.view?.requestFocus() == true
+    }
+
     override fun onDestroyView() {
         super.onDestroyView()
         try {

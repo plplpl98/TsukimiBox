@@ -25,6 +25,9 @@ class LogcatFragment : ToolbarFragment(R.layout.layout_logcat),
 
     lateinit var binding: LayoutLogcatBinding
 
+    override fun focusContent(): Boolean =
+        view?.findViewById<View>(R.id.textview)?.requestFocus() == true
+
     @SuppressLint("RestrictedApi", "WrongConstant")
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)

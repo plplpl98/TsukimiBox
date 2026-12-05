@@ -558,9 +558,13 @@ class MainActivity : ThemedActivity(),
     }
 
     private fun focusTvContent() {
-        if (!focusContentList() && !binding.fragmentHolder.requestFocus()) {
-            binding.fab.requestFocus()
-        }
+        if (focusContentList()) return
+        // fragment_holder is a CoordinatorLayout: it can never take focus itself.
+        if (binding.stats.isShown && binding.stats.requestFocus()) return
+        if (binding.fab.isShown && binding.fab.requestFocus()) return
+        val fragment =
+            supportFragmentManager.findFragmentById(R.id.fragment_holder) as? ToolbarFragment
+        fragment?.view?.findViewById<android.view.View>(R.id.toolbar)?.requestFocus()
     }
 
     private fun toggleService() {
