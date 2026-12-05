@@ -28,3 +28,6 @@ jniLibs/
 release.keystore
 keystore_backup/
 .signing_cache/
+
+# Kotlin build scratch
+/.kotlin/
