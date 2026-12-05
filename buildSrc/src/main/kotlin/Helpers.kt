@@ -121,7 +121,7 @@ fun Project.setupCommon() {
             buildTypes {
                 getByName("release") {
                     isShrinkResources = true
-                    if (System.getenv("nkmr_minify") == "0") {
+                    if ((System.getenv("TSUKIMIBOX_MINIFY") ?: System.getenv("nkmr_minify")) == "0") {
                         isShrinkResources = false
                         isMinifyEnabled = false
                     }
@@ -177,7 +177,10 @@ fun Project.setupAppCommon() {
 fun Project.setupApp() {
     val pkgName = requireMetadata().getProperty("PACKAGE_NAME")
     val verName = requireMetadata().getProperty("VERSION_NAME")
-    val verCode = (requireMetadata().getProperty("VERSION_CODE").toInt()) * 5
+    // VERSION_CODE 每发一版 +1；乘 5 是历史槽位规则（每个版本预留 5 个 versionCode），
+    // 保证同版本内多次热修也能递增。改这里等于改变已发布版本的 versionCode 序列。
+    val versionCodeSlot = 5
+    val verCode = (requireMetadata().getProperty("VERSION_CODE").toInt()) * versionCodeSlot
     android.apply {
         defaultConfig {
             applicationId = pkgName
@@ -233,13 +236,13 @@ fun Project.setupApp() {
                         .replace("-preview", "")
                         .replace(
                             project.name,
-                            "NekoBox-" + requireMetadata().getProperty("PRE_VERSION_NAME")
+                            "TsukimiBox-" + requireMetadata().getProperty("PRE_VERSION_NAME")
                         )
                 } else {
                     outputFileName
                         .replace("-release", "")
                         .replace("-oss", "")
-                        .replace(project.name, "NekoBox-$versionName")
+                        .replace(project.name, "TsukimiBox-$versionName")
                 }
             }
         }

@@ -28,7 +28,7 @@ UI 按 Material 3 规范实现（View/XML 体系），色彩值由官方 `@mater
 ## 支持协议
 
 SOCKS (4/4a/5)、HTTP(S)、SSH、Shadowsocks、VMess、Trojan、VLESS、AnyTLS、ShadowTLS、TUIC、Hysteria 1/2、WireGuard。
-另可通过[插件](https://matsuridayo.github.io/nb4a-plugin/)支持 Trojan-Go、NaïveProxy、Mieru。
+另可通过[插件](https://github.com/MatsuriDayo/plugins/releases)支持 Trojan-Go、NaïveProxy、Mieru。
 
 ## 支持订阅
 
@@ -38,19 +38,27 @@ Shadowsocks / ClashMeta / v2rayN 等常见格式，以及 sing-box outbound 格�
 
 云端（推荐，仓库已配置 GitHub Actions，`ubuntu-latest`）：
 
-1. 在仓库 Secrets 配置 `KEYSTORE_BASE64`、`KEYSTORE_PASS`、`ALIAS_NAME`、`ALIAS_PASS`
-2. Actions → **Build Signed APK** → Run workflow
+1. 仓库 Secrets 已配置 `ARM_RELEASE_KEYSTORE_BASE64`、`ARM_RELEASE_KEYSTORE_PASS`、`ARM_RELEASE_ALIAS_NAME`、`ARM_RELEASE_ALIAS_PASS`，变量 `APK_SIGNING_CERT_SHA256` 为签名指纹基准
+2. Actions → **Build Signed APK** → Run workflow（`flavor=oss`，`publish_release=true` 会自动更新 Release）
 
 本地：
 
 ```bash
-# 内核
+# 内核（首次约 5-10 分钟）
 bash ./run lib core
-# APK
+# APK（产物位于 app/build/outputs/apk/oss/release/）
 ./gradlew :app:assembleOssRelease
 ```
 
-产物位于 `app/build/outputs/apk/oss/release/`。
+只出 ARM 双架构（与正式发布一致）：
+
+```bash
+TSUKIMIBOX_ARM_ONLY=1 ./gradlew :app:assembleOssRelease
+```
+
+签名密钥、环境变量与排障细节见 **[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)**，密钥本身见 **[docs/SIGNING.md](docs/SIGNING.md)**。
+
+> v1.0.4 更换了签名证书，与 v1.0.3 及更早版本**无法覆盖安装**，升级需先卸载旧版。指纹与历史密钥见 [docs/SIGNING.md](docs/SIGNING.md)。
 
 ## 内核更新
 
@@ -67,8 +75,19 @@ bash ./run lib core
 app/                 Android UI 与配置生成（ConfigBuilder）
 libcore/             Go 内核桥接（gomobile bind）
 buildScript/         内核拉取与构建脚本，patches/ 存放上游补丁
+buildSrc/            Gradle 约定插件（ABI 选择、版本号、签名配置）
+docs/                内核升级、签名、开发与设计文档
 .github/workflows/   云端构建
 ```
+
+文档索引：
+
+| 文档 | 内容 |
+|---|---|
+| [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | 本地/云端构建、版本与发布流程、CI 说明、分支策略、排障 |
+| [docs/CORE_UPDATE.md](docs/CORE_UPDATE.md) | 上游 sing-box 内核升级全流程（依赖、补丁、API 适配、配置 schema 迁移） |
+| [docs/SIGNING.md](docs/SIGNING.md) | 签名密钥、指纹、备份与轮换 |
+| [docs/MD3_AUDIT.md](docs/MD3_AUDIT.md) | Material 3 合规性自检 |
 
 ## Credits
 
@@ -78,4 +97,5 @@ buildScript/         内核拉取与构建脚本，patches/ 存放上游补丁
 
 ## License
 
-见 [LICENSE](LICENSE)。
+本项目以 [GPL-3.0-or-later](LICENSE) 授权，与上游 NekoBox / SagerNet 保持一致。
+再分发或修改后发布时请保留版权声明、附上完整许可证文本并提供对应源码（本仓库的 `source-sanitized.zip` 发布产物即为此用途）。

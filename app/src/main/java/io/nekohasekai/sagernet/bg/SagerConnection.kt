@@ -13,6 +13,7 @@ import io.nekohasekai.sagernet.aidl.ISagerNetServiceCallback
 import io.nekohasekai.sagernet.aidl.SpeedDisplayData
 import io.nekohasekai.sagernet.aidl.TrafficData
 import io.nekohasekai.sagernet.database.DataStore
+import io.nekohasekai.sagernet.ktx.Logs
 import io.nekohasekai.sagernet.ktx.runOnMainDispatcher
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -136,7 +137,7 @@ class SagerConnection(
             callbackRegistered = true
             true
         } catch (e: Exception) {
-            e.printStackTrace()
+            Logs.w(e)
             false
         }
     }
@@ -187,7 +188,7 @@ class SagerConnection(
             service.registerCallback(serviceCallback, connectionId)
             callbackRegistered = true
         } catch (e: RemoteException) {
-            e.printStackTrace()
+            Logs.w(e)
             handleBinderDied(gen)
             return
         }
@@ -254,7 +255,7 @@ class SagerConnection(
         val bound = try {
             context.bindService(intent, sc, Context.BIND_AUTO_CREATE)
         } catch (e: Exception) {
-            e.printStackTrace()
+            Logs.w(e)
             false
         }
         if (!bound) {

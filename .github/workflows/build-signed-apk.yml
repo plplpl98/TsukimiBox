@@ -29,30 +29,16 @@ env:
 permissions:
   contents: read
 
-jobs:
-  wake-runner:
-    name: Wake InstaBox Runner
-    runs-on: ubuntu-latest
-    steps:
-      - name: Wake runami machine via InstaBox API
-        continue-on-error: true
-        env:
-          INSTABOX_API_KEY: ${{ secrets.INSTABOX_API_KEY }}
-        run: |
-          if [ -n "$INSTABOX_API_KEY" ]; then
-            echo ">>> Sending wake request to InstaBox for runami (m_agqzg6p6up64vdycn4j2n4kpyu)..."
-            curl -s -X POST "https://api.instabox.sh/v1/machines/m_agqzg6p6up64vdycn4j2n4kpyu/wake" \
-              -H "Authorization: Bearer $INSTABOX_API_KEY" || true
-            echo ">>> Waiting 12s for runner daemon to connect..."
-            sleep 12
-          else
-            echo "INSTABOX_API_KEY is not set, skipping wake."
-          fi
+# 同一分支只跑最新的那次：新推送会取消排队中的旧构建，避免两次发布互相覆盖。
+concurrency:
+  group: build-signed-apk-${{ github.ref }}
+  cancel-in-progress: true
 
+jobs:
   build:
     name: Build Signed APK
-    needs: wake-runner
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -83,9 +69,12 @@ jobs:
         run: |
           chmod -R +x run gradlew buildScript libcore 2>/dev/null || true
           echo "sdk.dir=${ANDROID_HOME}" > local.properties
-          NDK_PATH=$(find ${ANDROID_HOME}/ndk -maxdepth 1 -name "25.*" 2>/dev/null | head -n 1)
-          if [ -z "$NDK_PATH" ]; then
-            NDK_PATH=$(find ${ANDROID_HOME}/ndk -maxdepth 1 -type d 2>/dev/null | tail -n 1)
+          NDK_PATH="${ANDROID_HOME}/ndk/27.2.12479018"
+          if [ ! -f "${NDK_PATH}/source.properties" ]; then
+            NDK_PATH=$(find ${ANDROID_HOME}/ndk -maxdepth 1 -mindepth 1 -type d -name "27.*" 2>/dev/null | sort -V | tail -n 1)
+          fi
+          if [ ! -f "${NDK_PATH}/source.properties" ]; then
+            NDK_PATH=$(find ${ANDROID_HOME}/ndk -maxdepth 1 -mindepth 1 -type d 2>/dev/null | sort -V | tail -n 1)
           fi
           echo "ndk.dir=${NDK_PATH}" >> local.properties
           echo "Using NDK: ${NDK_PATH}"
@@ -202,6 +191,7 @@ jobs:
     needs: build
     if: github.event_name == 'push' || inputs.publish_release == true
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: write
     steps:
@@ -225,9 +215,12 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          mkdir upload
+          mkdir -p upload
+          # 构建产物已按 TsukimiBox-<版本>-<abi>.apk 命名，直接整体搬运并校验架构齐全。
+          cp release_assets/TsukimiBox-ARM-APKs/*.apk upload/
           for abi in arm64-v8a armeabi-v7a; do
-            cp "release_assets/TsukimiBox-ARM-APKs/NekoBox-$VERSION-$abi.apk" "upload/TsukimiBox-$VERSION-$abi.apk"
+            test -f "upload/TsukimiBox-$VERSION-$abi.apk" \
+              || { echo "::error::Missing $abi APK in release assets."; exit 1; }
           done
           python3 buildScript/verify-apk-libraries.py upload/*.apk
           git archive --format=zip --prefix="TsukimiBox-$VERSION/" -o "upload/TsukimiBox-$VERSION-source-sanitized.zip" HEAD -- . ':(exclude).github/workflows'
@@ -249,10 +242,11 @@ jobs:
           gh release edit "$TAG" --draft=false --latest
 
   cleanup-cache:
-    name: Clean up InstaBox build cache
+    name: Clean build caches
     needs: [build]
     if: always()
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Clean build caches and temporary workspace outputs
         continue-on-error: true

@@ -5,7 +5,6 @@
     <string name="app_desc">The universal proxy toolchain for Android, written in Kotlin.</string>
     <string name="project">Project</string>
     <string name="github">Source code</string>
-    <string name="telegram">Telegram update channel</string>
     <string name="oss_licenses">Open source licenses</string>
     <string name="app_version">Version</string>
     <string name="version_x">Version (%s)</string>
@@ -572,10 +571,7 @@
     <string name="network_change_reset_connections">Reset outbound connections when network changes</string>
     <string name="wake_reset_connections">Reset outbound connections when device wake from sleep</string>
     <string name="preview_version_hint">This application is a preview version and may contain many problems. If you do not want to test it, please go to GitHub to download the Release version!</string>
-    <string name="check_update_preview">Check for preview version updates</string>
-    <string name="check_update_release">Check for release version updates</string>
-    <string name="update_dialog_title">New version available</string>
-    <string name="update_dialog_message">Current version: %1$s\nAvailable version: %2$s\nDo you want to download it?</string>
+
     <string name="check_update_no">Check successful, but no updates.</string>
     <string name="reset_settings">Restore default settings</string>
     <string name="reset_settings_message">Restore default settings, but data such as nodes and groups will be retained. To completely clear data, clear application data directly in the system settings.</string>
@@ -627,4 +623,9 @@
     <string name="root_superuser_label">Root (Superuser)</string>
     <string name="root_traffic_takeover">Force Root Traffic Takeover (ip rule)</string>
     <string name="root_traffic_takeover_summary">Inject high-priority ip rule for UID=0 via su when VPN is active</string>
+    <string name="flashlight">Flashlight</string>
+    <string name="create_preferences_error">Failed to create preferences, please try again.</string>
+    <string name="non_existent_outbound_warning">Warning: %1$s: A non-existent outbound was specified.</string>
+    <string name="start_foreground_error">Failed to start background service: %1$s</string>
+    <string name="sn_link">SN Link</string>
 </resources>

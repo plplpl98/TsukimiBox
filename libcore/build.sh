@@ -1,6 +1,7 @@
 #!/bin/bash
 
-source ./env_java.sh || true
+set -euo pipefail
+
 source ../buildScript/init/env_ndk.sh
 
 BUILD=".build"
@@ -19,8 +20,9 @@ MOBILE_TARGET=android
 if [ "${TSUKIMIBOX_ARM_ONLY:-}" = "1" ]; then
   MOBILE_TARGET=android/arm,android/arm64
 fi
-"$GOPATH"/bin/gomobile-matsuri bind -v -target "$MOBILE_TARGET" -androidapi 21 -cache "$(realpath $BUILD)" -trimpath -ldflags='-s -w' -tags='with_conntrack,with_gvisor,with_quic,with_wireguard,with_utls,with_clash_api' . || exit 1
-rm -r libcore-sources.jar
+CORE_TAGS="with_conntrack,with_gvisor,with_quic,with_wireguard,with_utls,with_clash_api"
+"$GOPATH"/bin/gomobile-matsuri bind -v -target "$MOBILE_TARGET" -androidapi 21 -cache "$(realpath $BUILD)" -trimpath -ldflags='-s -w' -tags="$CORE_TAGS" . || exit 1
+rm -f libcore-sources.jar
 
 proj=../app/libs
 mkdir -p $proj
@@ -29,8 +31,8 @@ echo ">> install $(realpath $proj)/libcore.aar"
 
 # Build standalone root sing-box binary (libsingbox.so) for each Android ABI
 # Packaged via app/executableSo/<abi>/libsingbox.so so Android extracts it to nativeLibraryDir
-NDK_BIN="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
-CORE_TAGS="with_conntrack,with_gvisor,with_quic,with_wireguard,with_utls,with_clash_api"
+NDK_HOST_TAG=$(basename "$(find "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt" -maxdepth 1 -mindepth 1 -type d | head -n 1)")
+NDK_BIN="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/$NDK_HOST_TAG/bin"
 EXEC_SO_DIR="../app/executableSo"
 mkdir -p "$EXEC_SO_DIR/arm64-v8a" "$EXEC_SO_DIR/armeabi-v7a" "$EXEC_SO_DIR/x86_64" "$EXEC_SO_DIR/x86"
 

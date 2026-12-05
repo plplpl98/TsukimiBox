@@ -31,3 +31,6 @@ keystore_backup/
 
 # Kotlin build scratch
 /.kotlin/
+
+# AI assistant scratch
+/.aistudio/

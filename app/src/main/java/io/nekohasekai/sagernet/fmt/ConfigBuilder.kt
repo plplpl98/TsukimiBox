@@ -769,7 +769,10 @@ fun buildConfig(
                 if (ruleObj.outbound.isNullOrBlank()) {
                     Toast.makeText(
                         SagerNet.application,
-                        "Warning: " + rule.displayName() + ": A non-existent outbound was specified.",
+                        SagerNet.application.getString(
+                            R.string.non_existent_outbound_warning,
+                            rule.displayName()
+                        ),
                         Toast.LENGTH_LONG
                     ).show()
                 } else {

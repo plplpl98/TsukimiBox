@@ -321,7 +321,7 @@ class GroupSettingsActivity(
             } catch (e: Exception) {
                 Toast.makeText(
                     SagerNet.application,
-                    "Error on createPreferences, please try again.",
+                    getString(R.string.create_preferences_error),
                     Toast.LENGTH_SHORT
                 ).show()
                 Logs.e(e)

@@ -8,7 +8,9 @@ else
   export SRC_ROOT=$(realpath .)
 fi
 
-DEPS=$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin
+# Host toolchain directory differs per platform (linux-x86_64, darwin-x86_64, windows-x86_64).
+NDK_HOST_TAG=$(basename "$(find "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt" -maxdepth 1 -mindepth 1 -type d | head -n 1)")
+DEPS=$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/$NDK_HOST_TAG/bin
 
 export ANDROID_ARM_CC=$DEPS/armv7a-linux-androideabi21-clang
 export ANDROID_ARM_CXX=$DEPS/armv7a-linux-androideabi21-clang++

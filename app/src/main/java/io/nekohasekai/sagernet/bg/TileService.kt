@@ -11,11 +11,8 @@ import android.service.quicksettings.TileService as BaseTileService
 
 @RequiresApi(24)
 class TileService : BaseTileService(), SagerConnection.Callback {
-    private val iconIdle by lazy { Icon.createWithResource(this, R.drawable.ic_qs_neko_tile) }
-    private val iconBusy by lazy { Icon.createWithResource(this, R.drawable.ic_qs_neko_tile) }
-    private val iconConnected by lazy {
-        Icon.createWithResource(this, R.drawable.ic_qs_neko_tile)
-    }
+    // 快捷开关只有一个图标资源，连接状态由 Tile.state 的着色体现，不需要按状态区分。
+    private val tileIcon by lazy { Icon.createWithResource(this, R.drawable.ic_qs_neko_tile) }
     private var tapPending = false
 
     private val connection = SagerConnection(SagerConnection.CONNECTION_ID_TILE)
@@ -54,22 +51,22 @@ class TileService : BaseTileService(), SagerConnection.Callback {
             label = null
             when (serviceState) {
                 BaseService.State.Idle, BaseService.State.Stopped -> {
-                    icon = iconIdle
+                    icon = tileIcon
                     state = Tile.STATE_INACTIVE
                 }
                 BaseService.State.Connecting -> {
-                    icon = iconBusy
+                    icon = tileIcon
                     state = Tile.STATE_ACTIVE
                 }
 
                 BaseService.State.Connected -> {
-                    icon = iconConnected
+                    icon = tileIcon
                     label = profileName
                     state = Tile.STATE_ACTIVE
                 }
 
                 BaseService.State.Stopping -> {
-                    icon = iconBusy
+                    icon = tileIcon
                     state = Tile.STATE_UNAVAILABLE
                 }
             }

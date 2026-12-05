@@ -147,7 +147,7 @@ CI 使用 `ubuntu-latest`，前置安装：
 
 - `platforms;android-35`、`build-tools;35.0.1`、`ndk;27.2.12479018`
 - Go 1.25.x、JDK 17
-- 签名 secrets：`KEYSTORE_BASE64` / `KEYSTORE_PASS` / `ALIAS_NAME` / `ALIAS_PASS`
+- 签名 secrets：`ARM_RELEASE_KEYSTORE_BASE64` / `ARM_RELEASE_KEYSTORE_PASS` / `ARM_RELEASE_ALIAS_NAME` / `ARM_RELEASE_ALIAS_PASS`，变量 `APK_SIGNING_CERT_SHA256`（见 [SIGNING.md](SIGNING.md)）
 
 libcore 有缓存（key 基于 workflow + libcore 源码哈希），只改 app 时构建约 6 分钟。
 

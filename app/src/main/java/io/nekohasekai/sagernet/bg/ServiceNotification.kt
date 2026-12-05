@@ -248,7 +248,7 @@ class ServiceNotification(
         } catch (e: Exception) {
             Toast.makeText(
                 SagerNet.application,
-                "startForeground: $e",
+                SagerNet.application.getString(R.string.start_foreground_error, e.message ?: e.toString()),
                 Toast.LENGTH_LONG
             ).show()
         }

@@ -1,5 +1,7 @@
 #!/bin/bash
 
+set -euo pipefail
+
 chmod -R 777 .build 2>/dev/null
 rm -rf .build 2>/dev/null
 
@@ -14,7 +16,7 @@ if [ ! -f "$GOPATH/bin/gomobile-matsuri" ]; then
 	git checkout origin/master2
     pushd cmd
     pushd gomobile
-    go install -v
+    go install -v || { echo "failed to build gomobile" >&2; exit 1; }
     popd
     pushd gobind
     go install -v
