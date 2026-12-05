@@ -18,3 +18,7 @@
 *.keystore binary
 *.jks binary
 *.der binary
+
+# Shell scripts and the Gradle wrapper must stay executable on Linux CI.
+*.sh text eol=lf
+gradlew text eol=lf
