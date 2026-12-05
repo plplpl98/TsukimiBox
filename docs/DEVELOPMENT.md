@@ -73,9 +73,9 @@ python3 buildScript/verify-apk-signatures.py "$ANDROID_HOME/build-tools/35.0.1/a
 版本号**只有一处**来源：[`nb4a.properties`](../nb4a.properties)。
 
 ```properties
-VERSION_NAME=1.0.5      # 展示版本，同时是 Release tag（v1.0.5）与 APK 文件名
-PRE_VERSION_NAME=pre-1.0.5
-VERSION_CODE=6          # 内部版本，实际 versionCode = VERSION_CODE * 5
+VERSION_NAME=1.1        # 展示版本，同时是 Release tag（v1.1）与 APK 文件名
+PRE_VERSION_NAME=pre-1.1
+VERSION_CODE=7          # 内部版本，实际 versionCode = VERSION_CODE * 5
 ```
 
 发版流程：
@@ -121,7 +121,7 @@ VERSION_CODE=6          # 内部版本，实际 versionCode = VERSION_CODE * 5
 - 功能分支：`feat/*`，合入 `main` 后删除
 - 发版分支：历史上用过 `tv-v1.0.3` 这类版本分支，**新流程不建版本分支**，直接用 tag 标记已发布提交
 
-tag 与 Release 一一对应：`v1.0.5` ↔ `TsukimiBox 1.0.5`。发布完成后不要再移动 tag。
+tag 与 Release 一一对应：`v1.1` ↔ `TsukimiBox 1.1`。发布完成后不要再移动 tag。
 
 ## 7. 常见问题
 
