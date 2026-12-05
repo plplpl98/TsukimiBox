@@ -4,7 +4,10 @@ from pathlib import Path
 from zipfile import BadZipFile, ZipFile
 
 ABIS = ("arm64-v8a", "armeabi-v7a")
-if os.getenv("TSUKIMIBOX_ARM_ONLY") != "1":
+_override = os.getenv("TSUKIMIBOX_ABIS")
+if _override and _override.strip():
+    ABIS = tuple(abi.strip() for abi in _override.replace(",", " ").replace(";", " ").split() if abi.strip())
+elif os.getenv("TSUKIMIBOX_ARM_ONLY") != "1":
     ABIS += ("x86_64", "x86")
 LIBRARIES = ("libgojni.so", "libsingbox.so")
 

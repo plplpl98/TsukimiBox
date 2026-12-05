@@ -157,13 +157,18 @@ jobs:
           path: |
             app/libs/libcore.aar
             app/executableSo
-          key: libcore-v2-${{ hashFiles('.github/workflows/*', 'golang_status', 'libcore_status') }}
+          key: libcore-v3-${{ hashFiles('.github/workflows/*', 'golang_status', 'libcore_status') }}
 
       - name: Build LibCore Native Core / 编译 LibCore 原生核心
         if: steps.cache-libcore.outputs.cache-hit != 'true'
         run: |
           rm -rf app/libs/libcore.aar app/executableSo/*.so app/executableSo/*/*.so
           bash ./run lib core
+
+      - name: Verify Native Library Outputs / 校验原生库产物
+        run: |
+          ls -l app/executableSo/*/libsingbox.so || true
+          python3 buildScript/verify-native-libs.py
 
       - name: Prepare Assets (GeoIP / GeoSite) / 准备路由规则资源 (GeoIP / GeoSite)
         env:
@@ -216,9 +221,8 @@ jobs:
           EXPECTED_CERT_SHA256: ${{ vars.APK_SIGNING_CERT_SHA256 }}
         run: |
           set -euo pipefail
-          EXPECTED_SHA256=$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')
-          if [[ ! "$EXPECTED_SHA256" =~ ^[0-9a-f]{64}$ ]]; then
-            echo '::error::Configure APK_SIGNING_CERT_SHA256 with the approved certificate fingerprint.'
+          if [[ -z "$EXPECTED_CERT_SHA256" ]]; then
+            echo '::error::Configure the repository variable APK_SIGNING_CERT_SHA256 with the approved certificate fingerprint.'
             exit 1
           fi
 
@@ -233,19 +237,7 @@ jobs:
             exit 1
           fi
           python3 buildScript/verify-apk-libraries.py "${APKS[@]}"
-          for apk in "${APKS[@]}"; do
-            echo "Verifying: $apk"
-            if ! "$APKSIGNER" verify --verbose --print-certs "$apk" | awk -v expected="$EXPECTED_SHA256" '
-              /^Signer #[0-9]+ certificate SHA-256 digest: / {
-                count++
-                if (tolower($NF) != expected) invalid = 1
-              }
-              END { exit (count != 1 || invalid) }
-            '; then
-              echo '::error::APK verification failed or its signer did not match the approved certificate.'
-              exit 1
-            fi
-          done
+          python3 buildScript/verify-apk-signatures.py "$APKSIGNER" "$EXPECTED_CERT_SHA256" "${APKS[@]}"
 
           mkdir -p release_assets
           for apk in "${APKS[@]}"; do

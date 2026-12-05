@@ -1,6 +1,7 @@
 import com.android.build.api.dsl.ApplicationExtension
 import com.android.build.gradle.AbstractAppExtension
 import com.android.build.gradle.internal.api.BaseVariantOutputImpl
+import org.gradle.api.GradleException
 import org.gradle.api.JavaVersion
 import org.gradle.api.Project
 import org.gradle.api.plugins.ExtensionAware
@@ -8,6 +9,7 @@ import org.gradle.kotlin.dsl.getByName
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmOptions
 import java.util.Base64
 import java.util.Properties
+import java.util.zip.ZipFile
 import kotlin.system.exitProcess
 
 private val Project.android get() = extensions.getByName<ApplicationExtension>("android")
@@ -16,6 +18,43 @@ private lateinit var localProperties: Properties
 
 fun Project.requireMetadata(): Properties = Properties().apply {
     rootProject.file("nb4a.properties").inputStream().use { load(it) }
+}
+
+fun Project.requiredAbis(): List<String> {
+    val override = System.getenv("TSUKIMIBOX_ABIS")
+    if (!override.isNullOrBlank()) {
+        return override.split(',', ' ', ';').map { it.trim() }.filter { it.isNotEmpty() }
+    }
+    val armOnly = System.getenv("TSUKIMIBOX_ARM_ONLY") == "1"
+    return if (armOnly) listOf("arm64-v8a", "armeabi-v7a") else listOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
+}
+
+// Packaging an ABI split without its native libraries yields an installable but unusable APK,
+// so fail the build early instead of publishing an empty shell.
+fun Project.verifyNativeLibraries() {
+    if (System.getenv("TSUKIMIBOX_SKIP_NATIVE_CHECK") == "1") {
+        logger.warn("Skipping native library verification (TSUKIMIBOX_SKIP_NATIVE_CHECK=1)")
+        return
+    }
+    val abis = requiredAbis()
+    val aar = rootProject.file("app/libs/libcore.aar")
+    if (!aar.isFile) {
+        throw GradleException("${aar.name} is missing; run `./run lib core` before packaging.")
+    }
+    val aarEntries = ZipFile(aar).use { zip ->
+        zip.entries().asSequence().associate { it.name to it.size }
+    }
+    abis.forEach { abi ->
+        val entry = "jni/$abi/libgojni.so"
+        if ((aarEntries[entry] ?: 0L) <= 0L) {
+            throw GradleException("${aar.name} misses $entry; the gomobile bind did not produce $abi.")
+        }
+        val library = rootProject.file("app/executableSo/$abi/libsingbox.so")
+        if (!library.isFile || library.length() <= 0L) {
+            throw GradleException("${library.path} is missing; the sing-box core did not build for $abi.")
+        }
+    }
+    logger.lifecycle("Native libraries verified for ${abis.joinToString()}")
 }
 
 fun Project.requireLocalProperties(): Properties {
@@ -165,10 +204,8 @@ fun Project.setupApp() {
             reset()
             isEnable = true
             isUniversalApk = false
-            include("armeabi-v7a")
-            include("arm64-v8a")
-            if (System.getenv("TSUKIMIBOX_ARM_ONLY") != "1") {
-                include("x86", "x86_64")
+            for (abi in requiredAbis()) {
+                include(abi)
             }
         }
 
@@ -217,4 +254,7 @@ fun Project.setupApp() {
             jniLibs.srcDir("executableSo")
         }
     }
+
+    tasks.matching { it.name.startsWith("merge") && it.name.endsWith("JniLibFolders") }
+        .configureEach { doFirst { verifyNativeLibraries() } }
 }

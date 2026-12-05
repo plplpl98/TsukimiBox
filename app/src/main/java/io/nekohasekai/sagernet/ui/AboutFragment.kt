@@ -77,7 +77,7 @@ class AboutFragment : ToolbarFragment(R.layout.layout_about) {
                                 .subText(SagerNet.appVersionNameForDisplay)
                                 .setOnClickAction {
                                     requireContext().launchCustomTab(
-                                        "https://github.com/Akiyama-25/TsukimiBox/releases"
+                                        "https://github.com/plplpl98/TsukimiBox/releases"
                                     )
                                 }
                                 .build())
@@ -152,7 +152,7 @@ class AboutFragment : ToolbarFragment(R.layout.layout_about) {
                                 .text(R.string.github)
                                 .setOnClickAction {
                                     requireContext().launchCustomTab(
-                                        "https://github.com/Akiyama-25/TsukimiBox"
+                                        "https://github.com/plplpl98/TsukimiBox"
                                     )
                                 }
                                 .build())
