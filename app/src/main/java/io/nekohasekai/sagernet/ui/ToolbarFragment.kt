@@ -19,6 +19,10 @@ open class ToolbarFragment : Fragment {
 
     lateinit var toolbar: Toolbar
 
+    /** Null until [onViewCreated] has run, so callers can probe without crashing. */
+    val toolbarOrNull: Toolbar?
+        get() = if (::toolbar.isInitialized) toolbar else null
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         toolbar = view.findViewById(R.id.toolbar)

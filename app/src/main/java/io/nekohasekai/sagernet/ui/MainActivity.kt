@@ -531,7 +531,13 @@ class MainActivity : ThemedActivity(),
         when (event.keyCode) {
             KeyEvent.KEYCODE_MENU -> {
                 if (firstPress) {
-                    if (drawerVisible) binding.drawerLayout.closeDrawers() else openTvDrawer()
+                    when {
+                        drawerVisible -> binding.drawerLayout.closeDrawers()
+                        // The app bar overflow button is not focusable, so without this the
+                        // remote can never reach "add profile", "refresh" and friends.
+                        toggleFragmentOverflow() -> Unit
+                        else -> openTvDrawer()
+                    }
                 }
                 return true
             }
@@ -550,6 +556,25 @@ class MainActivity : ThemedActivity(),
             return true
         }
         return false
+    }
+
+    /**
+     * TV: open/close the current page's action menu. Returns false when the page
+     * has nothing to show, so the caller can fall back to the drawer.
+     */
+    private fun toggleFragmentOverflow(): Boolean {
+        val fragment =
+            supportFragmentManager.findFragmentById(R.id.fragment_holder) as? ToolbarFragment
+                ?: return false
+        val toolbar = fragment.toolbarOrNull ?: return false
+        if (toolbar.isOverflowMenuShowing) {
+            toolbar.hideOverflowMenu()
+            return true
+        }
+        val menu = toolbar.menu ?: return false
+        val hasItem = (0 until menu.size()).any { menu.getItem(it).isVisible }
+        if (!hasItem) return false
+        return toolbar.showOverflowMenu()
     }
 
     private fun openTvDrawer() {
