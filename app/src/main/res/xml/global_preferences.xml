@@ -198,6 +198,16 @@
             app:key="enableFakeDns"
             app:summary="@string/fakedns_message"
             app:title="@string/enable_fakedns" />
+        <Preference
+            app:icon="@drawable/ic_action_dns"
+            app:key="dnsOverride"
+            app:summary="@string/dns_override_summary"
+            app:title="@string/dns_hosts" />
+        <Preference
+            app:icon="@drawable/ic_action_dns"
+            app:key="dnsPolicy"
+            app:summary="@string/dns_policy_summary"
+            app:title="@string/dns_policy" />
     </PreferenceCategory>
 
     <PreferenceCategory app:title="@string/inbound_settings">

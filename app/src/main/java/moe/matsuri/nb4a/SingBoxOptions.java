@@ -325,7 +325,20 @@ public class SingBoxOptions {
 
         public Boolean independent_cache;
 
+        public Integer cache_capacity;
+
+        // Generate note: nested type DNSCacheOptimisticOptions
+        public DNSCacheOptimisticOptions optimistic;
+
         // End of public DNSClientOptions ;
+
+    }
+
+    public static class DNSCacheOptimisticOptions extends SingBoxOption {
+
+        public Boolean enabled;
+
+        public String timeout;
 
     }
 
@@ -402,6 +415,8 @@ public class SingBoxOptions {
         public Boolean enabled;
 
         public Boolean store_fakeip;
+
+        public Boolean store_dns;
 
         public String path;
 
@@ -4561,6 +4576,17 @@ public class SingBoxOptions {
 
         // predefined action: response rcode
         public Integer rcode;
+
+        // predefined action: response answers in text form, e.g. "example.com. IN A 1.2.3.4"
+        // Generate note: Listable
+        public List<String> answer;
+
+        // predefined action: response authority / additional records
+        // Generate note: Listable
+        public List<String> ns;
+
+        // Generate note: Listable
+        public List<String> extra;
 
         // Generate note: Listable
         public List<String> inbound;

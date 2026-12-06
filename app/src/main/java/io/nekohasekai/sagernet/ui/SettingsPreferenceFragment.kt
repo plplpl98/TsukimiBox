@@ -17,6 +17,8 @@ import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.preference.EditTextPreferenceModifiers
+import io.nekohasekai.sagernet.fmt.DnsOverride
+import io.nekohasekai.sagernet.fmt.DnsPolicy
 import io.nekohasekai.sagernet.ktx.*
 import io.nekohasekai.sagernet.utils.Theme
 import io.nekohasekai.sagernet.widget.ListListener
@@ -35,6 +37,24 @@ class SettingsPreferenceFragment : TvPreferenceFragmentCompat() {
         listView.layoutManager = FixedLinearLayoutManager(listView)
         listView.clipToPadding = false
         ViewCompat.setOnApplyWindowInsetsListener(listView, ListListener)
+    }
+
+    private fun updateDnsOverrideSummary(preference: Preference) {
+        val count = DnsOverride.parse(DataStore.dnsOverride).entries.size
+        preference.summary = if (count == 0) {
+            getString(R.string.dns_override_summary)
+        } else {
+            getString(R.string.dns_override_count, count)
+        }
+    }
+
+    private fun updateDnsPolicySummary(preference: Preference) {
+        val count = DnsPolicy.parse(DataStore.dnsPolicy).entries.size
+        preference.summary = if (count == 0) {
+            getString(R.string.dns_policy_summary)
+        } else {
+            getString(R.string.dns_policy_count, count)
+        }
     }
 
     private val reloadListener = Preference.OnPreferenceChangeListener { _, _ ->
@@ -106,6 +126,18 @@ class SettingsPreferenceFragment : TvPreferenceFragmentCompat() {
         val directDns = findPreference<EditTextPreference>(Key.DIRECT_DNS)!!
         val enableDnsRouting = findPreference<SwitchPreference>(Key.ENABLE_DNS_ROUTING)!!
         val enableFakeDns = findPreference<SwitchPreference>(Key.ENABLE_FAKEDNS)!!
+        val dnsOverride = findPreference<Preference>(Key.DNS_OVERRIDE)!!
+        dnsOverride.setOnPreferenceClickListener {
+            startActivity(Intent(requireContext(), DnsOverrideActivity::class.java))
+            true
+        }
+        updateDnsOverrideSummary(dnsOverride)
+        val dnsPolicy = findPreference<Preference>(Key.DNS_POLICY)!!
+        dnsPolicy.setOnPreferenceClickListener {
+            startActivity(Intent(requireContext(), DnsPolicyActivity::class.java))
+            true
+        }
+        updateDnsPolicySummary(dnsPolicy)
 
         val logLevel = findPreference<LongClickListPreference>(Key.LOG_LEVEL)!!
         val mtu = findPreference<MTUPreference>(Key.MTU)!!
@@ -219,6 +251,8 @@ class SettingsPreferenceFragment : TvPreferenceFragmentCompat() {
         if (::globalCustomConfig.isInitialized) {
             globalCustomConfig.notifyChanged()
         }
+        findPreference<Preference>(Key.DNS_OVERRIDE)?.let { updateDnsOverrideSummary(it) }
+        findPreference<Preference>(Key.DNS_POLICY)?.let { updateDnsPolicySummary(it) }
     }
 
 }

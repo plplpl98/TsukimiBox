@@ -209,8 +209,17 @@ fun buildConfig(
     }
 
     return MyOptions().apply {
-        if (!forTest && DataStore.enableClashAPI) experimental = ExperimentalOptions().apply {
-            clash_api = ClashAPIOptions().apply {
+        if (!forTest) experimental = ExperimentalOptions().apply {
+            cache_file = CacheFile().apply {
+                enabled = true
+                path = java.io.File(SagerNet.application.filesDir, "sing-box-cache.db").absolutePath
+                cache_id = "tsukimibox"
+                // Persist fake-ip answers across restarts: apps that cached a fake address keep
+                // working instead of dialing a mapping the core no longer knows.
+                store_fakeip = useFakeDns
+                store_dns = true
+            }
+            if (DataStore.enableClashAPI) clash_api = ClashAPIOptions().apply {
                 external_controller = "127.0.0.1:9090"
                 secret = DataStore.clashApiSecret
                 access_control_allow_origin = listOf("http://127.0.0.1:9090")
@@ -235,7 +244,14 @@ fun buildConfig(
         dns = DNSOptions().apply {
             servers = mutableListOf()
             rules = mutableListOf()
-            independent_cache = true
+            // independent_cache was deprecated in sing-box 1.14: it only degrades performance now.
+            cache_capacity = 4096
+            // Serve an expired record right away and refresh it in the background, so a slow or
+            // unreachable upstream DNS server no longer blocks a page load or a dial.
+            optimistic = DNSCacheOptimisticOptions().apply {
+                enabled = true
+                timeout = "1h"
+            }
         }
 
         fun autoDnsDomainStrategy(s: String): String? {
@@ -388,7 +404,9 @@ fun buildConfig(
 
         // init routing object
         route = RouteOptions().apply {
-            find_process = true
+            // Process lookup is only needed for logging: user_id / package rules enable it on
+            // demand. Keeping it always on costs a /proc scan for every single connection.
+            find_process = false
             auto_detect_interface = true
             rules = mutableListOf()
             rule_set = mutableListOf()
@@ -879,6 +897,28 @@ fun buildConfig(
 
         dns.final_ = if (forTest) "dns-direct" else "dns-remote"
 
+        // Clash Meta nameserver-policy: chosen domains resolve through a specific server.
+        val dnsPolicyRules = if (forTest) emptyList() else {
+            val dnsPolicyTags = LinkedHashMap<String, String>()
+            DnsPolicy.buildRules(DnsPolicy.parse(DataStore.dnsPolicy).entries) { target ->
+                if (DnsPolicy.isBuiltinTarget(target)) {
+                    when (target) {
+                        DnsPolicy.DIRECT -> "dns-direct"
+                        DnsPolicy.LOCAL -> "dns-local"
+                        else -> "dns-remote"
+                    }
+                } else dnsPolicyTags.getOrPut(target) {
+                    val tag = "dns-policy-${dnsPolicyTags.size}"
+                    dns.servers.add(DNSServerOptions().apply {
+                        applyDnsAddress(normalizeRootLocalDns(normalizeDnsAddress(target)))
+                        this.tag = tag
+                        domain_resolver = "dns-direct"
+                    })
+                    tag
+                }
+            }
+        }
+
         // dns object user rules
         if (enableDnsRouting) {
             userDNSRuleList.forEach {
@@ -941,6 +981,15 @@ fun buildConfig(
                     makeSingBoxRule(domainListDNSDirectForce.toHashSet().toList())
                     server = "dns-direct"
                 })
+            }
+            // user defined domain -> DNS server policy, below hosts and above everything else
+            if (dnsPolicyRules.isNotEmpty()) {
+                dns.rules.addAll(0, dnsPolicyRules)
+            }
+            // user defined domain -> IP rewrite, answered before fakeip and user rules
+            val dnsOverrideEntries = DnsOverride.parse(DataStore.dnsOverride).entries
+            if (dnsOverrideEntries.isNotEmpty()) {
+                dns.rules.addAll(0, DnsOverride.buildRules(dnsOverrideEntries))
             }
         }
 

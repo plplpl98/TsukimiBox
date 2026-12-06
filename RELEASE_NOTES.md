@@ -1,3 +1,30 @@
+## TsukimiBox 1.5
+
+本版沿用 1.0.4 的签名证书，可以直接覆盖安装。
+
+### DNS 覆写（hosts）
+
+- 新增「域名改写」：把指定域名固定解析到指定 IP，语义与 Clash Meta 的 hosts 一致，支持精确域、`*.example.com`（仅子域）、`+.example.com`（本体与子域，也接受 `.example.com`）。
+- 一个域名可配置多个 IPv4 / IPv6 地址；填写域名则生成 CNAME 重定向，对应 Clash 的 `domain: target.domain` 写法。
+- 规则以 sing-box 的 predefined DNS 应答实现，优先于 fake-ip 与自定义路由规则；只在地址查询（A/AAAA）时生效，不影响 MX/TXT 解析。
+- 支持列表点选编辑，也支持一次性文本粘贴（一行 `域名 地址`），可直接粘贴 mihomo hosts 段落。
+
+### DNS 策略（nameserver-policy）
+
+- 新增「DNS 策略」：让指定域名走指定 DNS 服务器，对应 Clash Meta 的 `dns.nameserver-policy`。
+- 目标可选「远端 DNS / 直连 DNS / 系统 DNS」，也可填自定义服务器（IP、`udp://`、`tcp://`、`tls://`、`https://`、`h3://`）；自定义服务器会自动登记并配置解析器，避免解析回环。
+- 匹配优先级：精确域名优先于通配后缀，通配后缀越长越先命中；`+.` 拆成本体精确规则 + 子域通配两条。
+- 规则顺序：域名改写 > DNS 策略 > 强制直连 > 回环保护 > fake-ip > 用户路由规则。
+
+### 性能与稳定性
+
+- DNS 缓存容量提升到 4096，并开启乐观缓存（先返回过期记录、后台刷新），上游 DNS 慢或不可达时不再卡住页面加载与连接建立。
+- 启用持久化缓存（`cache_file`），DNS 结果与 fake-ip 映射跨重启保留，避免重启后应用持有旧 fake IP 造成的短暂断流。
+- 移除 sing-box 1.14 已弃用且会轻微降速的 `independent_cache`。
+- 关闭常开的进程扫描（`route.find_process`）：只在需要按应用匹配时启用，减少每条连接的系统开销。
+
+请下载与设备架构对应的 APK：`TsukimiBox-1.5-arm64-v8a.apk` 或 `TsukimiBox-1.5-armeabi-v7a.apk`。
+
 ## TsukimiBox 1.4
 
 本版仍是维护更新，没有破坏性变更：**沿用 1.0.4 的签名证书，可以直接覆盖安装**。
