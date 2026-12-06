@@ -128,8 +128,7 @@ class StatsBar @JvmOverloads constructor(
         findViewById<View>(R.id.stats_content)?.apply {
             isEnabled = connected
             if (SagerNet.isTv) {
-                // Only a connected row can be tested, so keep it out of the focus
-                // graph otherwise; the D-pad must not land on a dead row.
+                // Only a connected row can be tested: keep the dead row out of the focus graph.
                 isFocusable = connected
                 if (!connected && hasFocus()) clearFocus()
             }

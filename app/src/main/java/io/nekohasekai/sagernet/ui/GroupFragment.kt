@@ -106,9 +106,6 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group),
             }
         }).attachToRecyclerView(groupListView)
 
-        if (SagerNet.isTv) {
-            groupListView.post { groupListView.requestFocus() }
-        }
 
     }
 
@@ -390,12 +387,7 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group),
         fun bind(group: ProxyGroup) {
             proxyGroup = group
 
-            if (SagerNet.isTv) {
-                itemView.setOnClickListener { optionsButton.performClick() }
-            } else {
-                itemView.setOnClickListener { }
-            }
-
+            itemView.setOnClickListener { }
             editButton.isGone = proxyGroup.ungrouped
             updateButton.isInvisible = proxyGroup.type != GroupType.SUBSCRIPTION
             groupName.text = proxyGroup.displayName()
@@ -452,14 +444,6 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group),
                 editButton.isGone = proxyGroup.ungrouped
             }
 
-            if (SagerNet.isTv) {
-                itemView.nextFocusRightId = if (editButton.isVisible) editButton.id else optionsButton.id
-                editButton.nextFocusLeftId = itemView.id
-                editButton.nextFocusRightId = optionsButton.id
-                optionsButton.nextFocusLeftId = if (editButton.isVisible) editButton.id else itemView.id
-                optionsButton.nextFocusRightId = if (updateButton.isVisible) updateButton.id else View.NO_ID
-                updateButton.nextFocusLeftId = optionsButton.id
-            }
 
             val subscription = proxyGroup.subscription
             if (subscription != null && subscription.bytesUsed > 0L) { // SIP008 & Open Online Config

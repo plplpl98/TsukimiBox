@@ -5,6 +5,7 @@
 
     <!-- Base theme: brand pink scheme. -->
 <style name="Theme.SagerNet" parent="Theme.Material3.DayNight.NoActionBar">
+    <item name="actionBarItemBackground">@drawable/tv_toolbar_item_background</item>
     <item name="colorPrimary">@color/m3_pink_primary</item>
     <item name="colorOnPrimary">@color/m3_pink_on_primary</item>
     <item name="colorPrimaryContainer">@color/m3_pink_primary_container</item>
@@ -45,7 +46,7 @@
     <item name="accentOrTextSecondary">?attr/colorPrimary</item>
     <item name="primaryOrTextPrimary">?attr/colorOnSurface</item>
     <item name="primaryOrTextSecondary">?attr/colorOnSurfaceVariant</item>
-    <item name="fabColorBackground">?attr/colorPrimaryContainer</item>
+    <item name="fabColorBackground">@color/fab_background_tint</item>
     <item name="selectedColorPrimary">?attr/colorPrimary</item>
     <item name="whiteOrTextPrimary">?attr/colorOnSurface</item>
     <item name="itemShapeFillColor">?attr/colorSecondaryContainer</item>
@@ -455,7 +456,7 @@
     <item name="accentOrTextSecondary">?attr/colorPrimary</item>
     <item name="primaryOrTextPrimary">?attr/colorOnSurface</item>
     <item name="primaryOrTextSecondary">?attr/colorOnSurfaceVariant</item>
-    <item name="fabColorBackground">?attr/colorPrimaryContainer</item>
+    <item name="fabColorBackground">@color/fab_background_tint</item>
     <item name="selectedColorPrimary">?attr/colorPrimary</item>
     <item name="whiteOrTextPrimary">?attr/colorOnSurface</item>
     <item name="itemShapeFillColor">?attr/colorSecondaryContainer</item>

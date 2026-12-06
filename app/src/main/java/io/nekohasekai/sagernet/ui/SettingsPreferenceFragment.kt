@@ -4,16 +4,13 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.view.View
-import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.app.ActivityCompat
-import androidx.core.content.ContextCompat
 import androidx.core.os.LocaleListCompat
 import androidx.core.view.ViewCompat
 import androidx.preference.*
-import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.nekohasekai.sagernet.Key
 import io.nekohasekai.sagernet.R
@@ -25,7 +22,7 @@ import io.nekohasekai.sagernet.utils.Theme
 import io.nekohasekai.sagernet.widget.ListListener
 import moe.matsuri.nb4a.ui.*
 
-class SettingsPreferenceFragment : PreferenceFragmentCompat() {
+class SettingsPreferenceFragment : TvPreferenceFragmentCompat() {
 
     private lateinit var isProxyApps: SwitchPreference
 
@@ -37,21 +34,7 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
 
         listView.layoutManager = FixedLinearLayoutManager(listView)
         listView.clipToPadding = false
-        if (SagerNet.isTv) listView.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
         ViewCompat.setOnApplyWindowInsetsListener(listView, ListListener)
-    }
-
-    fun focusPreferenceList(): Boolean = view != null && listView.requestFocus()
-
-    override fun onCreateAdapter(preferenceScreen: PreferenceScreen): RecyclerView.Adapter<*> {
-        if (!SagerNet.isTv) return super.onCreateAdapter(preferenceScreen)
-        return object : PreferenceGroupAdapter(preferenceScreen) {
-            override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PreferenceViewHolder =
-                super.onCreateViewHolder(parent, viewType).also { holder ->
-                    holder.itemView.foreground =
-                        ContextCompat.getDrawable(parent.context, R.drawable.tv_focus_foreground)
-                }
-        }
     }
 
     private val reloadListener = Preference.OnPreferenceChangeListener { _, _ ->

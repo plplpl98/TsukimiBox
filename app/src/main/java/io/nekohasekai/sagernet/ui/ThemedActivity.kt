@@ -86,11 +86,22 @@ abstract class ThemedActivity : AppCompatActivity {
         super.onWindowFocusChanged(hasFocus)
 
         if (!hasFocus || initialFocusRequested || !SagerNet.isTv) return
-        initialFocusRequested = true
 
         findViewById<View>(android.R.id.content)?.post {
             // Second gate: never steal the focus from a view that already took it.
-            if (!isFinishing && currentFocus == null) requestInitialFocus()
+            if (isFinishing || currentFocus != null) {
+                initialFocusRequested = true
+                return@post
+            }
+            initialFocusRequested = requestInitialFocus()
+            if (!initialFocusRequested) {
+                // The fragment commit can still be in flight; retry once before giving up.
+                findViewById<View>(android.R.id.content)?.postDelayed({
+                    if (!isFinishing && currentFocus == null) {
+                        initialFocusRequested = requestInitialFocus()
+                    }
+                }, 200)
+            }
         }
     }
 

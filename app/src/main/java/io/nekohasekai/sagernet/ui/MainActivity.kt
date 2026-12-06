@@ -11,6 +11,8 @@ import android.os.RemoteException
 import android.view.KeyEvent
 import android.view.MenuItem
 import android.view.View
+import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import androidx.activity.addCallback
 import androidx.annotation.IdRes
 import androidx.core.app.ActivityCompat
@@ -19,6 +21,7 @@ import androidx.core.view.GravityCompat
 import androidx.customview.widget.ViewDragHelper
 import androidx.drawerlayout.widget.DrawerLayout
 import androidx.preference.PreferenceDataStore
+import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.navigation.NavigationView
 import com.google.android.material.snackbar.Snackbar
@@ -61,8 +64,7 @@ class MainActivity : ThemedActivity(),
 
     lateinit var binding: LayoutMainBinding
     lateinit var navigation: NavigationView
-    private var drawerReturnFocus: View? = null
-    private var fabReturnFocus: WeakReference<View>? = null
+
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -80,25 +82,24 @@ class MainActivity : ThemedActivity(),
             binding.drawerLayout.removeView(binding.navView)
         }
         navigation.setNavigationItemSelectedListener(this)
-        if (SagerNet.isTv) {
-            binding.drawerLayout.addDrawerListener(object : DrawerLayout.SimpleDrawerListener() {
-                override fun onDrawerOpened(drawerView: View) {
-                    val checked = navigation.checkedItem
-                    val item = checked?.let { navigation.findViewById<View>(it.itemId) }
-                    if (item?.requestFocus() != true) navigation.requestFocus()
+        binding.drawerLayout.addDrawerListener(object : DrawerLayout.SimpleDrawerListener() {
+            override fun onDrawerOpened(drawerView: View) {
+                if (!SagerNet.isTv) return
+                val menu = findFirstRecycler(drawerView) ?: return
+                for (i in 0 until menu.childCount) {
+                    val item = menu.getChildAt(i)
+                    if (item.isFocusable && item.requestFocus()) return
                 }
+            }
 
-                override fun onDrawerClosed(drawerView: View) {
-                    val previous = drawerReturnFocus
-                    drawerReturnFocus = null
-                    if (previous?.isAttachedToWindow != true || !previous.isShown ||
-                        !previous.isEnabled || !previous.requestFocus()
-                    ) {
-                        focusTvContent()
-                    }
+            override fun onDrawerClosed(drawerView: View) {
+                if (!SagerNet.isTv) return
+                val focused = currentFocus
+                if (focused == null || !focused.isShown) {
+                    requestInitialFocus()
                 }
-            })
-        }
+            }
+        })
 
         try {
             val draggerField = binding.drawerLayout.javaClass.getDeclaredField("mLeftDragger")
@@ -135,6 +136,8 @@ class MainActivity : ThemedActivity(),
         binding.stats.setOnClickListener { if (DataStore.serviceState.connected) binding.stats.testConnection() }
 
         setContentView(binding.root)
+        binding.coordinator.viewTreeObserver.addOnPreDrawListener(fabBarOffsetListener)
+        binding.fragmentHolder.viewTreeObserver.addOnGlobalLayoutListener(focusHandoffRetry)
         changeState(BaseService.State.Idle)
         connection.connect(this, this)
         DataStore.configurationStore.registerChangeListener(this)
@@ -166,9 +169,7 @@ class MainActivity : ThemedActivity(),
                 .show()
         }
 
-        if (SagerNet.isTv) {
-            binding.root.post { if (currentFocus == null) focusTvContent() }
-        }
+
     }
 
     fun refreshNavMenu(clashApi: Boolean) {
@@ -366,6 +367,7 @@ class MainActivity : ThemedActivity(),
             binding.stats.performHide()
             binding.fab.hide()
         }
+        val spot = captureFocusSpot()
         supportFragmentManager.beginTransaction()
             .setCustomAnimations(
                 R.anim.m3_fragment_in,
@@ -374,18 +376,98 @@ class MainActivity : ThemedActivity(),
                 R.anim.m3_fragment_out
             )
             .replace(R.id.fragment_holder, fragment)
-            .runOnCommit {
-                if (SagerNet.isTv) {
-                    drawerReturnFocus = null
-                    fragment.view?.post {
-                        if (fragment.isResumed && !binding.drawerLayout.isDrawerVisible(GravityCompat.START)) {
-                            focusTvContent()
-                        }
-                    }
-                }
-            }
+
             .commitAllowingStateLoss()
         binding.drawerLayout.closeDrawers()
+        if (SagerNet.isTv) {
+            beginFocusHandoff(fragment, spot)
+        }
+    }
+
+    override fun requestInitialFocus(): Boolean {
+        val fragment = supportFragmentManager.findFragmentById(R.id.fragment_holder) as? ToolbarFragment
+            ?: return false
+        return fragment.focusContent()
+    }
+
+    /**
+     * D-pad hand-off (TV). The fragment view only exists after the transaction commits, and its
+     * list can still be empty while the database loads, so retry on every layout pass until
+     * something takes focus, the user moves focus themselves, or the timeout expires.
+     */
+    private var pendingFocusHost: ToolbarFragment? = null
+    private var pendingFocusSpot: FocusSpot? = null
+    private var pendingSpotRestored = false
+
+    private val focusHandoffTimeout = 1500L
+
+    private class FocusSpot(val listId: Int, val position: Int)
+
+    private val focusHandoffRetry = ViewTreeObserver.OnGlobalLayoutListener {
+        runFocusHandoff()
+    }
+
+    private fun beginFocusHandoff(fragment: ToolbarFragment, spot: FocusSpot?) {
+        pendingFocusHost = fragment
+        pendingFocusSpot = spot
+        pendingSpotRestored = false
+        binding.fragmentHolder.post { runFocusHandoff() }
+        binding.fragmentHolder.postDelayed({ endFocusHandoff() }, focusHandoffTimeout)
+    }
+
+    private fun runFocusHandoff() {
+        val host = pendingFocusHost ?: return
+        if (!host.isAdded || host !== supportFragmentManager.findFragmentById(R.id.fragment_holder)) {
+            endFocusHandoff()
+            return
+        }
+        val focused = currentFocus
+        if (focused != null && focused.isAttachedToWindow) {
+            // The user already moved focus (or the activity restored it): do not steal it back.
+            endFocusHandoff()
+            return
+        }
+        val root = host.view ?: return
+        val spot = pendingFocusSpot
+        if (!pendingSpotRestored && spot != null) {
+            pendingSpotRestored = true
+            val list = root.findViewById<RecyclerView>(spot.listId)
+            if (list != null && (list.adapter?.itemCount ?: 0) > spot.position) {
+                list.scrollToPosition(spot.position)
+            }
+        }
+        if (host.focusContent()) {
+            endFocusHandoff()
+        }
+    }
+
+    private fun endFocusHandoff() {
+        pendingFocusHost = null
+        pendingFocusSpot = null
+    }
+
+    private fun findFirstRecycler(view: View): RecyclerView? {
+        if (view is RecyclerView) return view
+        if (view !is ViewGroup) return null
+        for (i in 0 until view.childCount) {
+            findFirstRecycler(view.getChildAt(i))?.let { return it }
+        }
+        return null
+    }
+
+    /** Remember the focused list row so the next visit opens on the same spot. */
+    private fun captureFocusSpot(): FocusSpot? {
+        val focused = currentFocus ?: return null
+        var parent = focused.parent
+        while (parent != null) {
+            if (parent is RecyclerView) {
+                val holder = parent.findContainingViewHolder(focused) ?: return null
+                val position = holder.bindingAdapterPosition
+                return if (position == RecyclerView.NO_POSITION) null else FocusSpot(parent.id, position)
+            }
+            parent = parent.parent
+        }
+        return null
     }
 
     fun displayFragmentWithId(@IdRes id: Int): Boolean {
@@ -511,6 +593,8 @@ class MainActivity : ThemedActivity(),
     }
 
     override fun onDestroy() {
+        binding.coordinator.viewTreeObserver.removeOnPreDrawListener(fabBarOffsetListener)
+        binding.fragmentHolder.viewTreeObserver.removeOnGlobalLayoutListener(focusHandoffRetry)
         super.onDestroy()
         GroupManager.userInterface = null
         DataStore.configurationStore.unregisterChangeListener(this)
@@ -526,78 +610,33 @@ class MainActivity : ThemedActivity(),
         return fragment?.onKeyDown(keyCode, event) == true
     }
 
-    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (!SagerNet.isTv) return super.dispatchKeyEvent(event)
-        val firstPress = event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0
-        val drawerVisible = binding.drawerLayout.isDrawerVisible(GravityCompat.START)
-        when (event.keyCode) {
-            KeyEvent.KEYCODE_MENU -> {
-                if (firstPress) {
-                    when {
-                        drawerVisible -> binding.drawerLayout.closeDrawers()
-                        // The app bar overflow button is not focusable, so without this the
-                        // remote can never reach "add profile", "refresh" and friends.
-                        toggleFragmentOverflow() -> Unit
-                        else -> openTvDrawer()
-                    }
-                }
-                return true
-            }
-            KeyEvent.KEYCODE_DPAD_RIGHT -> if (drawerVisible) {
-                if (firstPress) binding.drawerLayout.closeDrawers()
-                return true
-            }
-            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_HEADSETHOOK -> {
-                if (firstPress) toggleService()
-                return true
-            }
-        }
-        if (firstPress && !drawerVisible) {
-            when (event.keyCode) {
-                KeyEvent.KEYCODE_DPAD_DOWN -> if (focusServiceButton()) return true
-                KeyEvent.KEYCODE_DPAD_UP -> if (returnFromServiceButton()) return true
-            }
-        }
-        if (super.dispatchKeyEvent(event)) return true
-        if (firstPress && event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT && !drawerVisible) {
-            openTvDrawer()
+
+
+    private val fabBarOffsetListener = object : ViewTreeObserver.OnPreDrawListener {
+        override fun onPreDraw(): Boolean {
+            syncFabWithStatsBar()
             return true
         }
-        return false
     }
 
     /**
-     * TV: open/close the current page's action menu. Returns false when the page
-     * has nothing to show, so the caller can fall back to the drawer.
+     * The stats bar slides up over the anchored service button once the service is
+     * connected. Lift the button just enough to stay clear of the bar, and let it
+     * drop back as soon as the bar hides again (scroll down or service stopped).
      */
-    private fun toggleFragmentOverflow(): Boolean {
-        val fragment =
-            supportFragmentManager.findFragmentById(R.id.fragment_holder) as? ToolbarFragment
-                ?: return false
-        val toolbar = fragment.toolbarOrNull ?: return false
-        if (toolbar.isOverflowMenuShowing) {
-            toolbar.hideOverflowMenu()
-            return true
+    private fun syncFabWithStatsBar() {
+        val bar = binding.stats
+        val fab = binding.fab
+        if (bar.height == 0 || fab.height == 0) {
+            fab.translationY = 0f
+            return
         }
-        val menu = toolbar.menu ?: return false
-        val hasItem = (0 until menu.size()).any { menu.getItem(it).isVisible }
-        if (!hasItem) return false
-        return toolbar.showOverflowMenu()
-    }
-
-    private fun openTvDrawer() {
-        drawerReturnFocus = currentFocus
-        binding.drawerLayout.openDrawer(GravityCompat.START)
-    }
-
-    private fun focusTvContent() {
-        if (focusContentList()) return
-        // fragment_holder is a CoordinatorLayout: it can never take focus itself.
-        if (binding.stats.isShown && binding.stats.requestFocus()) return
-        if (binding.fab.isShown && binding.fab.requestFocus()) return
-        val fragment =
-            supportFragmentManager.findFragmentById(R.id.fragment_holder) as? ToolbarFragment
-        fragment?.view?.findViewById<android.view.View>(R.id.toolbar)?.requestFocus()
+        val gap = resources.getDimension(R.dimen.fab_stats_bar_gap)
+        val barTop = bar.top + bar.translationY
+        val fabBottom = fab.top + fab.height
+        val overlap = if (bar.translationY < bar.height) fabBottom + gap - barTop else 0f
+        val target = if (overlap > 0f) -overlap else 0f
+        if (fab.translationY != target) fab.translationY = target
     }
 
     private fun toggleService() {
@@ -605,43 +644,6 @@ class MainActivity : ThemedActivity(),
         if (DataStore.serviceState.canStop) SagerNet.stopService() else connect.launch(null)
     }
 
-    /**
-     * TV: hand the D-pad focus to the content list of the fragment currently shown.
-     */
-    fun focusContentList(): Boolean {
-        val fragment =
-            supportFragmentManager.findFragmentById(R.id.fragment_holder) as? ToolbarFragment
-                ?: return false
-        return fragment.focusContent()
-    }
 
-    /**
-     * TV: the content lists swallow the DOWN focus search on their last row, so the
-     * D-pad never reaches the floating service button on its own. Take over only when
-     * the normal search comes back empty (or lands on the button anyway).
-     */
-    private fun focusServiceButton(): Boolean {
-        val current = currentFocus ?: return false
-        val fab = binding.fab
-        if (current === fab) return false
-        if (!fab.isShown || !fab.isEnabled || !fab.isFocusable) return false
-        val next = current.focusSearch(View.FOCUS_DOWN)
-        if (next != null && next !== current && next !== fab) return false
-        if (!fab.requestFocus()) return false
-        fabReturnFocus = WeakReference(current)
-        return true
-    }
-
-    /**
-     * TV: UP from the service button goes back to the row the D-pad came from, and
-     * falls back to the content list so the focus can never get stranded.
-     */
-    private fun returnFromServiceButton(): Boolean {
-        if (currentFocus !== binding.fab) return false
-        val previous = fabReturnFocus?.get()
-        fabReturnFocus = null
-        if (previous != null && previous.isShown && previous.requestFocus()) return true
-        return focusContentList()
-    }
 
 }

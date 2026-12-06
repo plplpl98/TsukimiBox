@@ -8,7 +8,6 @@
     android:layout_margin="4dp"
     android:defaultFocusHighlightEnabled="false"
     android:focusable="true"
-    android:foreground="@drawable/tv_focus_foreground"
     app:cardElevation="2dp"
     app:cardForegroundColor="@color/tv_focus_fill"
     app:strokeColor="@color/tv_focus_stroke"

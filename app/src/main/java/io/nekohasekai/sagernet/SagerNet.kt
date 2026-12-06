@@ -6,6 +6,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.net.ConnectivityManager
 import android.net.Network
@@ -154,7 +155,12 @@ class SagerNet : Application(),
         lateinit var application: SagerNet
 
         val isTv by lazy {
-            uiMode.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
+            if (uiMode.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION) return@lazy true
+            // Plenty of TV boxes (often 32-bit armeabi-v7a) are not Android TV certified:
+            // uiMode stays NORMAL there, so also accept leanback or a device without a touchscreen.
+            val pm = application.packageManager
+            pm.hasSystemFeature(PackageManager.FEATURE_LEANBACK) ||
+                !pm.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN)
         }
 
         val configureIntent: (Context) -> PendingIntent by lazy {

@@ -218,12 +218,6 @@ class AssetsActivity : ThemedActivity() {
         lateinit var file: File
 
         init {
-            if (SagerNet.isTv) {
-                binding.root.isFocusable = false
-                binding.root.isClickable = false
-                for (button in listOf(binding.rulesUpdate, binding.removeAsset)) {
-                    button.foreground = ContextCompat.getDrawable(button.context, R.drawable.tv_focus_foreground)
-                }
                 binding.removeAsset.setOnClickListener {
                     val target = file
                     MaterialAlertDialogBuilder(this@AssetsActivity)
@@ -241,7 +235,6 @@ class AssetsActivity : ThemedActivity() {
                         }
                         .show()
                 }
-            }
         }
 
         fun bind(file: File) {

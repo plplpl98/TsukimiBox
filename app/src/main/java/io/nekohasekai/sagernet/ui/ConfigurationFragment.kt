@@ -3,6 +3,7 @@ package io.nekohasekai.sagernet.ui
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.provider.OpenableColumns
@@ -22,6 +23,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.widget.PopupMenu
 import androidx.appcompat.widget.SearchView
 import androidx.appcompat.widget.Toolbar
+import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.isGone
@@ -268,9 +270,6 @@ class ConfigurationFragment @JvmOverloads constructor(
 
         DataStore.profileCacheStore.registerChangeListener(this)
 
-        if (SagerNet.isTv) {
-            groupPager.post { focusContent() }
-        }
     }
 
     override fun onPreferenceDataStoreChanged(store: PreferenceDataStore, key: String) {
@@ -1133,7 +1132,6 @@ class ConfigurationFragment @JvmOverloads constructor(
                 onViewCreated(requireView(), null)
             }
             checkOrderMenu()
-            if (select && SagerNet.isTv) configurationListView.requestFocus()
         }
 
         fun checkOrderMenu() {
@@ -1631,7 +1629,6 @@ class ConfigurationFragment @JvmOverloads constructor(
                     profileStatus.setOnClickListener(null)
                 }
                 profileStatus.isClickable = proxyEntity.status == 3
-                if (SagerNet.isTv) profileStatus.isFocusable = profileStatus.isClickable
 
                 editButton.setOnClickListener {
                     it.context.startActivity(
@@ -1667,11 +1664,6 @@ class ConfigurationFragment @JvmOverloads constructor(
                         editButton.isEnabled = !started
                         removeButton.isEnabled = !started
                         selectedView.visibility = if (selected) View.VISIBLE else View.INVISIBLE
-                        if (SagerNet.isTv) {
-                            editButton.isFocusable = editButton.isEnabled
-                            removeButton.isFocusable = removeButton.isEnabled
-                            updateActionFocus()
-                        }
                     }
 
                     fun showShare(anchor: View) {
@@ -1717,15 +1709,6 @@ class ConfigurationFragment @JvmOverloads constructor(
 
             }
 
-            private fun updateActionFocus() {
-                val actions = listOf(editButton, shareLayout, removeButton, profileStatus)
-                    .filter { it.isVisible && it.isEnabled && it.isFocusable }
-                view.nextFocusRightId = actions.firstOrNull()?.id ?: View.NO_ID
-                actions.forEachIndexed { index, action ->
-                    action.nextFocusLeftId = actions.getOrNull(index - 1)?.id ?: view.id
-                    action.nextFocusRightId = actions.getOrNull(index + 1)?.id ?: View.NO_ID
-                }
-            }
 
             var currentName = ""
             fun showCode(link: String) {
