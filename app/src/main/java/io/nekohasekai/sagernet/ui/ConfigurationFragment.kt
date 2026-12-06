@@ -3,6 +3,7 @@ package io.nekohasekai.sagernet.ui
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
@@ -238,6 +239,11 @@ class ConfigurationFragment @JvmOverloads constructor(
         TabLayoutMediator(tabLayout, groupPager) { tab, position ->
             if (adapter.groupList.size > position) {
                 tab.text = adapter.groupList[position].displayName()
+            }
+            if (SagerNet.isTv) {
+                // Let a remote step onto the tab row and switch groups with left/right.
+                tab.view.isFocusable = true
+                tab.view.isFocusableInTouchMode = false
             }
             tab.view.setOnLongClickListener { // clear toast
                 true
@@ -1194,6 +1200,11 @@ class ConfigurationFragment @JvmOverloads constructor(
             GroupManager.addListener(adapter!!)
             configurationListView.adapter = adapter
             configurationListView.setItemViewCacheSize(20)
+            if (!select) {
+                // Bottom of the node list hands over to the service button instead of
+                // falling off into whatever the direction search picks next.
+                configurationListView.nextFocusDownId = R.id.fab
+            }
 
             if (!select) {
 
@@ -1553,11 +1564,22 @@ class ConfigurationFragment @JvmOverloads constructor(
                                         reloadAccess.unlock()
                                     }
                                 }
+                                onMainDispatcher {
+                                    (requireActivity() as MainActivity).snackbar(
+                                        getString(
+                                            R.string.tv_profile_selected,
+                                            proxyEntity.displayName()
+                                        )
+                                    ).show()
+                                }
                             } else if (SagerNet.isTv) {
-                                if (DataStore.serviceState.started) {
-                                    SagerNet.stopService()
-                                } else {
-                                    SagerNet.startService()
+                                // Selecting is the only thing OK does here: a second press on
+                                // the current node used to toggle the service, which read as
+                                // "wrong item" on a remote. Say what to do instead.
+                                onMainDispatcher {
+                                    (requireActivity() as MainActivity).snackbar(
+                                        getString(R.string.tv_profile_current)
+                                    ).show()
                                 }
                             }
                         }
@@ -1664,6 +1686,9 @@ class ConfigurationFragment @JvmOverloads constructor(
                         editButton.isEnabled = !started
                         removeButton.isEnabled = !started
                         selectedView.visibility = if (selected) View.VISIBLE else View.INVISIBLE
+                        profileName.setTypeface(
+                            null, if (selected) Typeface.BOLD else Typeface.NORMAL
+                        )
                     }
 
                     fun showShare(anchor: View) {

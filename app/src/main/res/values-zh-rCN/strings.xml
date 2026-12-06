@@ -306,6 +306,9 @@
     <string name="always_show_address_sum">始终在配置卡片上显示服务器地址</string>
     <string name="clear_traffic_statistics">清空流量统计数据</string>
     <string name="connection_test">连接测试</string>
+    <string name="tv_test">测速</string>
+    <string name="tv_profile_selected">已切换到 %1$s</string>
+    <string name="tv_profile_current">已是当前节点，按圆形按钮连接</string>
     <string name="connection_test_clear_results">清理测试结果</string>
     <string name="connection_test_tcp_ping" translatable="false">TCPing</string>
     <string name="connection_test_tcp_ping_unavailable">TCPing 不可用</string>

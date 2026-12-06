@@ -95,8 +95,12 @@ class StatsBar @JvmOverloads constructor(
         txText = findViewById<TextView>(R.id.tx) ?: return
         rxText = findViewById<TextView>(R.id.rx) ?: return
         progress = findViewById<View>(R.id.test_progress) ?: return
-        // The row owns the ripple background, forward its clicks to the bar.
-        findViewById<View>(R.id.stats_content)?.setOnClickListener { performClick() }
+        // Touch users tap the whole row; TV users get a dedicated, focusable button
+        // so the service button in the middle never competes with the row for a press.
+        findViewById<View>(R.id.stats_content)?.let { row ->
+            if (!SagerNet.isTv) row.setOnClickListener { performClick() }
+        }
+        findViewById<View>(R.id.test_button)?.setOnClickListener { testConnection() }
         viewsBound = true
     }
 
@@ -128,7 +132,18 @@ class StatsBar @JvmOverloads constructor(
         findViewById<View>(R.id.stats_content)?.apply {
             isEnabled = connected
             if (SagerNet.isTv) {
-                // Only a connected row can be tested: keep the dead row out of the focus graph.
+                // On TV the row is not a target at all: only the test button is.
+                isClickable = false
+                isFocusable = false
+                if (hasFocus()) clearFocus()
+            } else {
+                isClickable = connected
+            }
+        }
+        findViewById<View>(R.id.test_button)?.apply {
+            isEnabled = connected
+            if (SagerNet.isTv) {
+                // Only a connected bar can be tested: keep the dead button out of the focus graph.
                 isFocusable = connected
                 if (!connected && hasFocus()) clearFocus()
             }

@@ -39,7 +39,7 @@
             android:layout_height="wrap_content"
             android:focusable="true"
             android:focusableInTouchMode="false"
-            android:nextFocusDown="@+id/stats_content"
+            android:nextFocusDown="@+id/test_button"
             android:translationZ="6dp"
             app:backgroundTint="?attr/fabColorBackground"
             app:layout_anchor="@id/stats"
@@ -63,9 +63,6 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@drawable/stats_bar_focus_background"
-                android:focusable="true"
-                android:focusableInTouchMode="false"
-                android:nextFocusUp="@+id/fab"
                 android:orientation="horizontal"
                 android:paddingHorizontal="16dp"
                 android:paddingVertical="12dp">
@@ -133,10 +130,29 @@
                     android:layout_width="72dp"
                     android:layout_height="0dp" />
 
-                <Space
+                <LinearLayout
                     android:layout_width="0dp"
-                    android:layout_height="0dp"
-                    android:layout_weight="1" />
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center_vertical|end"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/test_button"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:focusable="true"
+                        android:focusableInTouchMode="false"
+                        android:foreground="@drawable/tv_toolbar_item_background"
+                        android:minHeight="0dp"
+                        android:minWidth="0dp"
+                        android:nextFocusUp="@id/fab"
+                        android:paddingHorizontal="16dp"
+                        android:paddingVertical="8dp"
+                        android:text="@string/tv_test" />
+
+                </LinearLayout>
 
             </LinearLayout>
 

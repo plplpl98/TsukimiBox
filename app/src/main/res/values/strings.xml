@@ -327,6 +327,9 @@
         card</string>
     <string name="clear_traffic_statistics">Clear traffic statistics</string>
     <string name="connection_test">Connection test</string>
+    <string name="tv_test">Test</string>
+    <string name="tv_profile_selected">Switched to %1$s</string>
+    <string name="tv_profile_current">Already the current node, press the round button to connect</string>
     <string name="connection_test_clear_results">Clear test results</string>
     <string name="connection_test_tcp_ping" translatable="false">TCPing</string>
     <string name="connection_test_tcp_ping_unavailable">TCPing unavailable</string>
