@@ -55,11 +55,7 @@ class AppListActivity : ThemedActivity() {
         private val pm: PackageManager, private val appInfo: ApplicationInfo,
         val packageName: String,
     ) {
-        val name: CharSequence = if (packageName == PackageCache.ROOT_PACKAGE_NAME || appInfo.uid == PackageCache.ROOT_UID) {
-            PackageCache.loadLabel(packageName)
-        } else {
-            appInfo.loadLabel(pm)
-        }
+        val name: CharSequence = PackageCache.loadLabel(packageName)
         val icon: Drawable get() = PackageCache.loadIcon(pm, packageName, appInfo)
         val uid get() = appInfo.uid
         val sys get() = (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
@@ -236,6 +232,8 @@ class AppListActivity : ThemedActivity() {
         binding.list.layoutManager = LinearLayoutManager(this, RecyclerView.VERTICAL, false)
         binding.list.itemAnimator = DefaultItemAnimator()
         binding.list.adapter = appsAdapter
+        binding.list.setHasFixedSize(true)
+        binding.list.setItemViewCacheSize(24)
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.list, ListListener)
 

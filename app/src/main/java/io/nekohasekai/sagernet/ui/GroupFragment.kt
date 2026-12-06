@@ -57,6 +57,7 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group),
         groupAdapter = GroupAdapter()
         GroupManager.addListener(groupAdapter)
         groupListView.adapter = groupAdapter
+        groupListView.setHasFixedSize(true)
 
         undoManager = UndoSnackbarManager(activity, groupAdapter)
 

@@ -6,6 +6,7 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
+import android.util.LruCache
 import androidx.appcompat.content.res.AppCompatResources
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.ktx.app
@@ -63,6 +64,9 @@ object PackageCache {
 
     @SuppressLint("InlinedApi")
     fun reload() {
+        // Labels and icons depend on the installed package set, drop them together with the scan
+        labelMap.clear()
+        iconCache.evictAll()
         val rawPackageInfo = app.packageManager.getInstalledPackages(
             PackageManager.MATCH_UNINSTALLED_PACKAGES
                     or PackageManager.GET_PERMISSIONS
@@ -86,7 +90,9 @@ object PackageCache {
             Plugins.isExe(it)
         }.associateBy { it.packageName }
 
-        val installed = app.packageManager.getInstalledApplications(PackageManager.GET_META_DATA)
+        // No metadata is read from installedApps: skip GET_META_DATA so the system does not
+        // parse the manifest meta-data of every installed package on each rescan.
+        val installed = app.packageManager.getInstalledApplications(0)
         installedApps = installed.associateBy { it.packageName }.toMutableMap().apply {
             put(ROOT_PACKAGE_NAME, rootAppInfo)
         }
@@ -120,6 +126,10 @@ object PackageCache {
     }
 
     private val labelMap = mutableMapOf<String, String>()
+    // application icons are expensive to load (resource inflation per bind); cache their
+    // ConstantState and hand out a cheap newDrawable() per call so scrolling never blocks on PM.
+    private val iconCache = LruCache<String, Drawable.ConstantState>(128)
+
     fun loadLabel(packageName: String): String {
         if (packageName == ROOT_PACKAGE_NAME || packageName == "uid_0") {
             return try {
@@ -153,11 +163,16 @@ object PackageCache {
             return AppCompatResources.getDrawable(app, R.drawable.ic_baseline_security_24)
                 ?: pm.defaultActivityIcon
         }
-        return try {
+        iconCache.get(packageName)?.let { state ->
+            state.newDrawable(app.resources)?.let { return it }
+        }
+        val loaded = try {
             appInfo?.loadIcon(pm) ?: pm.getApplicationIcon(packageName)
         } catch (_: Exception) {
             pm.defaultActivityIcon
         }
+        loaded?.constantState?.let { iconCache.put(packageName, it) }
+        return loaded ?: pm.defaultActivityIcon
     }
 
 }
