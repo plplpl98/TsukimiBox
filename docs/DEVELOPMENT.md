@@ -17,8 +17,9 @@ buildScript/
   ├─ verify-apk-signatures.py  校验签名证书摘要
   └─ verify-native-libs.py     构建期校验原生库产物
 buildSrc/                Gradle 约定插件（ABI、版本号、签名配置）
-docs/                    本目录
-.gitignore               已忽略 /dist/ /sing-box/ /libneko/ /.tools/ /libs/ /.aistudio/
+docs/                    构建、内核、签名、设计审计与更新日志
+RELEASE_NOTES.md         当前版本的发布说明（CI 直接作为 Release 正文）
+.gitignore               已忽略 /dist/ /sing-box/ /libneko/ /.tools/ /app/libs/ /.aistudio/
 ```
 
 `sing-box/`、`libneko/`、`dist/`、`.tools/` 都是**本地工作产物**，不入库；`sing-box/` 由 `bash ./run lib core` 自动 clone。
@@ -73,15 +74,15 @@ python3 buildScript/verify-apk-signatures.py "$ANDROID_HOME/build-tools/35.0.1/a
 版本号**只有一处**来源：[`nb4a.properties`](../nb4a.properties)。
 
 ```properties
-VERSION_NAME=1.1        # 展示版本，同时是 Release tag（v1.1）与 APK 文件名
-PRE_VERSION_NAME=pre-1.1
-VERSION_CODE=7          # 内部版本，实际 versionCode = VERSION_CODE * 5
+VERSION_NAME=1.8        # 展示版本，同时是 Release tag（v1.8）与 APK 文件名
+PRE_VERSION_NAME=pre-1.8
+VERSION_CODE=14         # 内部版本，实际 versionCode = VERSION_CODE * 5
 ```
 
 发版流程：
 
 1. 改 `nb4a.properties` 的 `VERSION_NAME` / `PRE_VERSION_NAME` / `VERSION_CODE`
-2. 写 `RELEASE_NOTES.md`（`publish-release` job 用它作 GitHub Release 正文）
+2. 把旧版本的 `RELEASE_NOTES.md` 内容归档到 `docs/CHANGELOG.md`，再把当前版本的说明写进 `RELEASE_NOTES.md`（只保留当前版本；CI 用它作 GitHub Release 正文）
 3. 需要实机验收时，按需新增 `docs/v1.0.x-device-check.md` 这类清单（例如 v1.0.4 的验收清单可作模板）
 4. 提交并推送，Actions → **Build Signed APK** → Run workflow（`flavor=oss`，`publish_release=true`）
 5. 流水线会自动：编译 → 校验原生库 → 校验签名 → 归档 → 创建/更新 Release → 上传 APK、`SHA256SUMS.txt`、源码包
@@ -121,7 +122,7 @@ VERSION_CODE=7          # 内部版本，实际 versionCode = VERSION_CODE * 5
 - 功能分支：`feat/*`，合入 `main` 后删除
 - 发版分支：历史上用过 `tv-v1.0.3` 这类版本分支，**新流程不建版本分支**，直接用 tag 标记已发布提交
 
-tag 与 Release 一一对应：`v1.1` ↔ `TsukimiBox 1.1`。发布完成后不要再移动 tag。
+tag 与 Release 一一对应：`v1.8` ↔ `TsukimiBox 1.8`。发布完成后不要再移动 tag。
 
 ## 7. 常见问题
 
@@ -157,6 +158,6 @@ git push origin --delete <branch>
 
 **License 与致谢**：`LICENSE`、`libcore/LICENSE`、`app/src/main/assets/LICENSE` 三份必须**逐字节一致**，都是「项目版权头 + GPL-3.0 全文」（About 页直接读取 `assets/LICENSE` 显示）。改动时先改根目录 `LICENSE`，再复制到另外两处，GitHub 侧应识别为 GPL-3.0。`AUTHORS` 目前只列上游 SagerNet 作者，新增署名直接追加。
 
-**Release 命名**：统一 `TsukimiBox <版本>`（正文来自 `RELEASE_NOTES.md`，资产名统一 `TsukimiBox-<版本>-<abi>.apk`）。历史遗留的 `v` 前缀只存在于 tag，不改历史 Release。
+**Release 命名**：统一 `TsukimiBox <版本>`（正文来自 `RELEASE_NOTES.md`，资产名统一 `TsukimiBox-<版本>-<abi>.apk`）。历史遗留的 `v` 前缀只存在于 tag，不改历史 Release。`RELEASE_NOTES.md` 只保留当前版本；旧版本进 `docs/CHANGELOG.md`，避免 Release 正文越滚越长。
 
 **子仓库里的凭据**：`sing-box/.git/config`、`libneko/.git/config` 曾被写入带 token 的 remote URL。clone 内核请走 `buildScript/lib/core/get_source.sh`，不要让私人 token 落到这些目录；一旦落过就要去 GitHub 吊销重发。

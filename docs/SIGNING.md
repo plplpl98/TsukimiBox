@@ -1,5 +1,7 @@
 # 发布签名密钥
 
+> 最后核对：2026-12-08（v1.8 发布包签名与本文指纹一致）。
+
 本仓库的正式 APK **只由这一把密钥签名**。密钥泄露、丢失或更换都会直接影响用户能否覆盖安装，改动前请先读完全文。
 
 ## 1. 当前密钥（生效中）
@@ -97,7 +99,7 @@ base64 -w0 release.keystore   # → ARM_RELEASE_KEYSTORE_BASE64
 # 6. 重新构建，用第 3 节的自检命令确认通过
 ```
 
-轮换后必须：把旧证书移到「历史密钥」表格并保留 `.pem`、在 `RELEASE_NOTES.md` 顶部警告需卸载重装、更新 `nb4a.properties` 的 `VERSION_NAME`。
+轮换后必须：把旧证书移到「历史密钥」表格并保留 `.pem`、在当前版本的 `RELEASE_NOTES.md` 中警告需卸载重装、更新 `nb4a.properties` 的 `VERSION_NAME`。
 
 ## 7. Play App Signing（如果将来上架）
 
