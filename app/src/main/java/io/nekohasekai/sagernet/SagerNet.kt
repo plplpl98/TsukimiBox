@@ -110,6 +110,7 @@ class SagerNet : Application(),
             }
             Theme.apply(this)
             Theme.applyNightTheme()
+            Theme.applyGlass(this)
             runOnDefaultDispatcher {
                 DefaultNetworkListener.start(this) {
                     underlyingNetwork = it

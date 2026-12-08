@@ -95,12 +95,10 @@ class StatsBar @JvmOverloads constructor(
         txText = findViewById<TextView>(R.id.tx) ?: return
         rxText = findViewById<TextView>(R.id.rx) ?: return
         progress = findViewById<View>(R.id.test_progress) ?: return
-        // Touch users tap the whole row; TV users get a dedicated, focusable button
-        // so the service button in the middle never competes with the row for a press.
+        // Tap (and on TV, OK on the focused row) hands the press back to the bar.
         findViewById<View>(R.id.stats_content)?.let { row ->
-            if (!SagerNet.isTv) row.setOnClickListener { performClick() }
+            row.setOnClickListener { performClick() }
         }
-        findViewById<View>(R.id.test_button)?.setOnClickListener { testConnection() }
         viewsBound = true
     }
 
@@ -131,19 +129,9 @@ class StatsBar @JvmOverloads constructor(
         hideOnScroll = connected
         findViewById<View>(R.id.stats_content)?.apply {
             isEnabled = connected
+            isClickable = connected
             if (SagerNet.isTv) {
-                // On TV the row is not a target at all: only the test button is.
-                isClickable = false
-                isFocusable = false
-                if (hasFocus()) clearFocus()
-            } else {
-                isClickable = connected
-            }
-        }
-        findViewById<View>(R.id.test_button)?.apply {
-            isEnabled = connected
-            if (SagerNet.isTv) {
-                // Only a connected bar can be tested: keep the dead button out of the focus graph.
+                // The row itself is the D-pad target: keep a dead bar out of the focus graph.
                 isFocusable = connected
                 if (!connected && hasFocus()) clearFocus()
             }
@@ -197,17 +185,12 @@ class StatsBar @JvmOverloads constructor(
         testing = true
         progress.visibility = View.VISIBLE
         setStatus(context.getText(R.string.connection_test_testing))
-        val useHttps = DataStore.connectionTestURL.startsWith("https://")
         connectionTest = activity.lifecycleScope.launch {
             val started = SystemClock.elapsedRealtime()
             var failed = false
             val result = try {
                 val elapsed = withContext(Dispatchers.IO) { activity.urlTest() }
-                context.getString(
-                    if (useHttps) R.string.connection_test_available
-                    else R.string.connection_test_available_http,
-                    elapsed
-                )
+                context.getString(R.string.connection_test_latency, elapsed)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

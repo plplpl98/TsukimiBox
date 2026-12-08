@@ -1,12 +1,15 @@
 package io.nekohasekai.sagernet.bg
 
+import android.os.Build
 import io.nekohasekai.sagernet.IPv6Mode
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.ktx.Logs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
@@ -14,6 +17,10 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
+import java.net.Inet4Address
+import java.net.Inet6Address
+import java.net.NetworkInterface
+import java.util.Collections
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
@@ -26,7 +33,18 @@ object RootRouteController {
     // and netd explicitlySelected/protectedFromVpn sockets are never hijacked.
     internal const val RULE_PREF = 12500
     internal const val LEGACY_RULE_PREF = 9990
+    // Hotspot sharing rules: private destinations keep using the main table (LAN access),
+    // everything else from a tethered downstream interface is routed into the VPN tun table.
+    internal const val HOTSPOT_BYPASS_RULE_PREF = 12550
+    internal const val HOTSPOT_RULE_PREF = 12600
+    // Dedicated table with a default route to the tun, so hotspot sharing does not depend on
+    // whatever routes netd / sing-tun happened to put in the VPN table.
+    internal const val HOTSPOT_ROUTE_TABLE = 2088
     const val ROOT_PID_FILE_NAME = "root_singbox.pid"
+
+    private const val HOTSPOT_POLL_INTERVAL_MS = 5_000L
+    private const val HOTSPOT_RETRY_INTERVAL_MS = 15_000L
+    private const val HOTSPOT_MAX_WAIT_ATTEMPTS = 30
 
     private const val SU_PATH_EXPORT =
         "export PATH=\"/system/bin:/system/xbin:/product/bin:/vendor/bin:/data/adb/ksu/bin:/data/adb/ap/bin:/data/adb/magisk:\$PATH\""
@@ -55,11 +73,15 @@ object RootRouteController {
     private val generation = AtomicLong(0L)
     private val active = AtomicBoolean(false)
     private val rootModeActive = AtomicBoolean(false)
+    private val hotspotActive = AtomicBoolean(false)
+    private val hotspotGeneration = AtomicLong(0L)
+    private var hotspotJob: Job? = null
 
     @Volatile
     private var lastEnableConfig: EnableConfig? = null
 
-    fun isAnyRootStateActive(): Boolean = active.get() || rootModeActive.get()
+    fun isAnyRootStateActive(): Boolean =
+        active.get() || rootModeActive.get() || hotspotActive.get()
 
     fun getSuBinary(): String {
         // KernelSU Next intercepts /system/bin/su via su_compat and does not create /data/adb/ksu/bin/su.
@@ -186,6 +208,7 @@ object RootRouteController {
         append(buildDisableScript())
 
         if (includeTunAndCore) {
+            append(buildHotspotCleanupScript())
             // Remove sing-tun auto_route ip rules (pref 9000..9015 and fallback 32768)
             append("for p in \$(ip -4 rule show 2>/dev/null | awk -F: '\$1>=9000 && \$1<=9015 || \$1==32768 {print \$1}'); do ip -4 rule del pref \"\$p\" 2>/dev/null || true; done\n")
             append("for p in \$(ip -6 rule show 2>/dev/null | awk -F: '\$1>=9000 && \$1<=9015 || \$1==32768 {print \$1}'); do ip -6 rule del pref \"\$p\" 2>/dev/null || true; done\n")
@@ -271,6 +294,258 @@ object RootRouteController {
         append("ip -4 route flush cache 2>/dev/null || true\n")
         append("ip -6 route flush cache 2>/dev/null || true\n")
         append("echo \"OK:dev=\$TUN_DEV table=\$TUN_TABLE ipv6=$ipv6Mode\"\n")
+    }
+
+    internal fun buildHotspotCleanupScript(): String = buildString {
+        append("while ip -4 rule del pref $HOTSPOT_BYPASS_RULE_PREF 2>/dev/null; do :; done\n")
+        append("while ip -4 rule del pref $HOTSPOT_RULE_PREF 2>/dev/null; do :; done\n")
+        append("while ip -6 rule del pref $HOTSPOT_BYPASS_RULE_PREF 2>/dev/null; do :; done\n")
+        append("while ip -6 rule del pref $HOTSPOT_RULE_PREF 2>/dev/null; do :; done\n")
+        append("while iptables -D FORWARD -j TSUKIMI_HOTSPOT 2>/dev/null; do :; done\n")
+        append("while ip6tables -D FORWARD -j TSUKIMI_HOTSPOT 2>/dev/null; do :; done\n")
+        append("iptables -F TSUKIMI_HOTSPOT 2>/dev/null || true\n")
+        append("ip6tables -F TSUKIMI_HOTSPOT 2>/dev/null || true\n")
+        append("iptables -X TSUKIMI_HOTSPOT 2>/dev/null || true\n")
+        append("ip6tables -X TSUKIMI_HOTSPOT 2>/dev/null || true\n")
+        append("ip -4 route flush table $HOTSPOT_ROUTE_TABLE 2>/dev/null || true\n")
+        append("ip -6 route flush table $HOTSPOT_ROUTE_TABLE 2>/dev/null || true\n")
+        append("ip -4 route flush cache 2>/dev/null || true\n")
+        append("ip -6 route flush cache 2>/dev/null || true\n")
+    }
+
+    /**
+     * Route packets coming from tethered downstream interfaces (hotspot / USB / Bluetooth)
+     * into the VPN tun through a dedicated table. Private destinations stay on the main
+     * table so LAN access keeps working. Requires the tun to be up already.
+     */
+    internal fun buildHotspotEnableScript(
+        ipv6Mode: Int,
+        privateVlan4Client: String,
+        privateVlan6Client: String = VpnService.PRIVATE_VLAN6_CLIENT,
+        interfaces: Collection<String>,
+    ): String = buildString {
+        val safeInterfaces = interfaces.filter { name ->
+            name.isNotBlank() && name.all {
+                it.isLetterOrDigit() || it == '.' || it == '_' || it == '-'
+            }
+        }
+        val ifaceList = safeInterfaces.joinToString(" ")
+
+        append(buildHotspotCleanupScript())
+
+        val findTun4 =
+            "ip -4 -o addr show 2>/dev/null | awk -v target='$privateVlan4Client' '{iface=\$2; split(iface,a,\"@\"); if(a[1] ~ /^tun/) {split(\$4,ip,\"/\"); if(ip[1]==target) {print a[1]; exit}}}'"
+        val findTun6 =
+            "ip -6 -o addr show 2>/dev/null | awk -v target='$privateVlan6Client' '{iface=\$2; split(iface,a,\"@\"); if(a[1] ~ /^tun/) {split(\$4,ip,\"/\"); if(ip[1]==target) {print a[1]; exit}}}'"
+
+        append("TUN4=''\n")
+        if (ipv6Mode != IPv6Mode.ONLY) {
+            append("TUN4=\$($findTun4)\n")
+        }
+        append("TUN6=''\n")
+        if (ipv6Mode != IPv6Mode.DISABLE) {
+            append("TUN6=\$($findTun6)\n")
+        }
+        append("IFACES='$ifaceList'\n")
+        append("if [ -n \"\$IFACES\" ]; then\n")
+        append("  if [ -n \"\$TUN4\" ]; then ip -4 route replace default dev \"\$TUN4\" table $HOTSPOT_ROUTE_TABLE 2>/dev/null || true; fi\n")
+        append("  if [ -n \"\$TUN6\" ]; then ip -6 route replace default dev \"\$TUN6\" table $HOTSPOT_ROUTE_TABLE 2>/dev/null || true; fi\n")
+        // Tethering firewall only whitelists the physical upstream; allow our tun forwarding path.
+        append("  iptables -N TSUKIMI_HOTSPOT 2>/dev/null || true\n")
+        append("  ip6tables -N TSUKIMI_HOTSPOT 2>/dev/null || true\n")
+        append("  iptables -C FORWARD -j TSUKIMI_HOTSPOT 2>/dev/null || iptables -I FORWARD 1 -j TSUKIMI_HOTSPOT 2>/dev/null || true\n")
+        append("  ip6tables -C FORWARD -j TSUKIMI_HOTSPOT 2>/dev/null || ip6tables -I FORWARD 1 -j TSUKIMI_HOTSPOT 2>/dev/null || true\n")
+        append("  for i in \$IFACES; do\n")
+        append("  iptables -A TSUKIMI_HOTSPOT -i \"\$i\" -j ACCEPT 2>/dev/null || true\n")
+        append("  iptables -A TSUKIMI_HOTSPOT -o \"\$i\" -j ACCEPT 2>/dev/null || true\n")
+        append("  ip6tables -A TSUKIMI_HOTSPOT -i \"\$i\" -j ACCEPT 2>/dev/null || true\n")
+        append("  ip6tables -A TSUKIMI_HOTSPOT -o \"\$i\" -j ACCEPT 2>/dev/null || true\n")
+        // Private destinations always stay on the main table, so hotspot clients keep LAN access.
+        append("  ip -4 rule add iif \"\$i\" to 10.0.0.0/8 lookup main pref $HOTSPOT_BYPASS_RULE_PREF 2>/dev/null || true\n")
+        append("  ip -4 rule add iif \"\$i\" to 172.16.0.0/12 lookup main pref $HOTSPOT_BYPASS_RULE_PREF 2>/dev/null || true\n")
+        append("  ip -4 rule add iif \"\$i\" to 192.168.0.0/16 lookup main pref $HOTSPOT_BYPASS_RULE_PREF 2>/dev/null || true\n")
+        append("  ip -4 rule add iif \"\$i\" to 169.254.0.0/16 lookup main pref $HOTSPOT_BYPASS_RULE_PREF 2>/dev/null || true\n")
+        append("  ip -4 rule add iif \"\$i\" to 224.0.0.0/4 lookup main pref $HOTSPOT_BYPASS_RULE_PREF 2>/dev/null || true\n")
+        append("  ip -4 rule add iif \"\$i\" to 255.255.255.255/32 lookup main pref $HOTSPOT_BYPASS_RULE_PREF 2>/dev/null || true\n")
+        append("  if [ -n \"\$TUN4\" ]; then\n")
+        append("    ip -4 rule add iif \"\$i\" lookup $HOTSPOT_ROUTE_TABLE pref $HOTSPOT_RULE_PREF 2>/dev/null || echo \"WARN:IP4_RULE i=\$i\"\n")
+        append("  elif [ $ipv6Mode -eq ${IPv6Mode.ONLY} ]; then\n")
+        // IPv6-only tunnel: block IPv4 from hotspot clients instead of letting it leak.
+        append("    ip -4 rule add iif \"\$i\" unreachable pref $HOTSPOT_RULE_PREF 2>/dev/null || true\n")
+        append("  fi\n")
+        append("  ip -6 rule add iif \"\$i\" to fc00::/7 lookup main pref $HOTSPOT_BYPASS_RULE_PREF 2>/dev/null || true\n")
+        append("  ip -6 rule add iif \"\$i\" to fe80::/10 lookup main pref $HOTSPOT_BYPASS_RULE_PREF 2>/dev/null || true\n")
+        append("  ip -6 rule add iif \"\$i\" to ff00::/8 lookup main pref $HOTSPOT_BYPASS_RULE_PREF 2>/dev/null || true\n")
+        append("  if [ -n \"\$TUN6\" ]; then\n")
+        append("    ip -6 rule add iif \"\$i\" lookup $HOTSPOT_ROUTE_TABLE pref $HOTSPOT_RULE_PREF 2>/dev/null || echo \"WARN:IP6_RULE i=\$i\"\n")
+        append("  else\n")
+        // No IPv6 tun: never let hotspot clients escape over the physical IPv6 link.
+        append("    ip -6 rule add iif \"\$i\" unreachable pref $HOTSPOT_RULE_PREF 2>/dev/null || true\n")
+        append("  fi\n")
+        append("  done\n")
+        append("fi\n")
+        if (ipv6Mode != IPv6Mode.ONLY) {
+            append("if [ -z \"\$TUN4\" ] && [ -n \"\$IFACES\" ]; then echo 'ERR:NO_TUN_DEV4'; exit $EXIT_ERR_NO_TUN_DEV; fi\n")
+        } else {
+            append("if [ -z \"\$TUN6\" ] && [ -n \"\$IFACES\" ]; then echo 'ERR:NO_TUN_DEV6'; exit $EXIT_ERR_NO_TUN_DEV; fi\n")
+        }
+        append("ip -4 route flush cache 2>/dev/null || true\n")
+        append("ip -6 route flush cache 2>/dev/null || true\n")
+        append("echo \"OK:ifaces=\$IFACES tun4=\$TUN4 tun6=\$TUN6\"\n")
+    }
+
+    private fun detectHotspotInterfaces(): List<String> {
+        val upstream = try {
+            val network = SagerNet.underlyingNetwork ?: if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                SagerNet.connectivity.activeNetwork
+            } else null
+            network?.let {
+                SagerNet.connectivity.getLinkProperties(it)?.interfaceName
+            }
+        } catch (_: Throwable) {
+            null
+        }
+        val result = mutableListOf<String>()
+        try {
+            val netIfaces = NetworkInterface.getNetworkInterfaces() ?: return emptyList()
+            for (nif in Collections.list(netIfaces)) {
+                try {
+                    if (!nif.isUp || nif.isLoopback) continue
+                    val name = nif.name ?: continue
+                    if (name == upstream || name == "lo" ||
+                        name.startsWith("tun") || name.startsWith("dummy") ||
+                        name.startsWith("ifb") || name.startsWith("rmnet") ||
+                        name.startsWith("ccmni") || name.startsWith("ppp") ||
+                        name.startsWith("v4-") || name.startsWith("v6-")
+                    ) continue
+                    var privateAddress = false
+                    for (ifAddr in nif.interfaceAddresses) {
+                        val address = ifAddr.address
+                        // A tether interface always has a site-local IPv4 or a ULA IPv6.
+                        // Link-local-only interfaces are idle radios, not hotspots.
+                        if (address is Inet4Address && address.isSiteLocalAddress) {
+                            privateAddress = true
+                            break
+                        }
+                        if (address is Inet6Address) {
+                            val bytes = address.address
+                            if (bytes.size == 16) {
+                                val first = bytes[0].toInt() and 0xff
+                                // fc00::/7 unique-local
+                                if ((first and 0xfe) == 0xfc) {
+                                    privateAddress = true
+                                    break
+                                }
+                            }
+                        }
+                    }
+                    if (privateAddress) result.add(name)
+                } catch (_: Throwable) {
+                }
+            }
+        } catch (_: Throwable) {
+        }
+        return result.sorted()
+    }
+
+    private suspend fun applyHotspotRules(
+        cfg: EnableConfig,
+        interfaces: List<String>,
+    ): SuScriptResult? = mutex.withLock {
+        if (!hotspotActive.get()) return@withLock null
+        runSuScriptWithResult(
+            buildHotspotEnableScript(
+                ipv6Mode = cfg.ipv6Mode,
+                privateVlan4Client = cfg.privateVlan4Client,
+                privateVlan6Client = cfg.privateVlan6Client,
+                interfaces = interfaces
+            )
+        )
+    }
+
+    fun startHotspotSharing(
+        ipv6Mode: Int,
+        privateVlan4Client: String,
+        privateVlan6Client: String = VpnService.PRIVATE_VLAN6_CLIENT,
+    ) {
+        val cfg = EnableConfig(ipv6Mode, privateVlan4Client, privateVlan6Client)
+        val myGen = hotspotGeneration.incrementAndGet()
+        hotspotActive.set(true)
+        hotspotJob?.cancel()
+        hotspotJob = scope.launch {
+            var appliedKey: String? = null
+            var waitAttempts = 0
+            var failures = 0
+            while (isActive && hotspotActive.get() && hotspotGeneration.get() == myGen) {
+                val ifaces = detectHotspotInterfaces()
+                val key = ifaces.joinToString(" ")
+                if (appliedKey != key) {
+                    val result = applyHotspotRules(cfg, ifaces)
+                    if (result == null) return@launch
+                    if (result.success) {
+                        appliedKey = key
+                        waitAttempts = 0
+                        failures = 0
+                        if (ifaces.isEmpty()) {
+                            Logs.i("RootRouteController: hotspot sharing idle (no tether interface)")
+                        } else {
+                            Logs.i("RootRouteController: hotspot sharing active ($key)")
+                        }
+                    } else if (result.exitCode == EXIT_ERR_NO_TUN_DEV ||
+                        result.exitCode == EXIT_ERR_NO_TUN_TABLE
+                    ) {
+                        waitAttempts++
+                        if (waitAttempts == 1) {
+                            Logs.w("RootRouteController: waiting for VPN tun before sharing hotspot")
+                        }
+                        if (waitAttempts >= HOTSPOT_MAX_WAIT_ATTEMPTS) {
+                            Logs.w("RootRouteController: giving up hotspot sharing (no tun device)")
+                            break
+                        }
+                        delay(HOTSPOT_POLL_INTERVAL_MS)
+                        continue
+                    } else {
+                        failures++
+                        Logs.w("RootRouteController: hotspot sharing failed (exit=${result.exitCode}, out=${result.output})")
+                        if (failures >= 3) {
+                            Logs.w("RootRouteController: disabling hotspot sharing after repeated failures")
+                            break
+                        }
+                        delay(HOTSPOT_RETRY_INTERVAL_MS)
+                        continue
+                    }
+                }
+                delay(HOTSPOT_POLL_INTERVAL_MS)
+            }
+            if (hotspotGeneration.get() == myGen && hotspotActive.getAndSet(false)) {
+                // Giving up while partially applied must not leave rules pointing at a dead tun.
+                mutex.withLock { runSuScriptWithResult(buildHotspotCleanupScript()) }
+            }
+        }
+    }
+
+    fun stopHotspotSharing(sync: Boolean = false, force: Boolean = false) {
+        val hadActive = hotspotActive.getAndSet(false)
+        val myGen = hotspotGeneration.incrementAndGet()
+        hotspotJob?.cancel()
+        hotspotJob = null
+        if (!hadActive && !force) return
+        val action: suspend () -> Unit = {
+            mutex.withLock {
+                if (hotspotGeneration.get() != myGen) return@withLock
+                val res = runSuScriptWithResult(buildHotspotCleanupScript())
+                if (res.success) {
+                    Logs.i("RootRouteController: cleaned up hotspot sharing rules")
+                } else {
+                    Logs.w("RootRouteController: hotspot cleanup failed (exit=${res.exitCode}, out=${res.output})")
+                }
+            }
+        }
+        if (sync) {
+            runBlocking { action() }
+        } else {
+            scope.launch { action() }
+        }
     }
 
     suspend fun prepareRootEnvironment(ipv6Enabled: Boolean, mtu: Int = 1400): Boolean =
@@ -388,6 +663,10 @@ object RootRouteController {
         lastEnableConfig = null
         active.set(false)
         rootModeActive.set(false)
+        hotspotActive.set(false)
+        hotspotGeneration.incrementAndGet()
+        hotspotJob?.cancel()
+        hotspotJob = null
         val pidFile = defaultPidFilePath()
         val action: suspend () -> Unit = {
             mutex.withLock {
@@ -411,12 +690,15 @@ object RootRouteController {
     fun cleanupSyncBounded(timeoutMs: Long = 2000L) {
         if (!isAnyRootStateActive()) return
         val wasRootMode = rootModeActive.get()
+        val hadRootTakeover = active.get()
+        val hadHotspot = hotspotActive.get()
         runBlocking {
             withTimeoutOrNull(timeoutMs) {
                 if (wasRootMode) {
                     stopRootCoreAndCleanup(sync = true)
                 } else {
-                    disableRootRouting(sync = true)
+                    if (hadRootTakeover) disableRootRouting(sync = true)
+                    if (hadHotspot) stopHotspotSharing(sync = true)
                 }
             }
         }

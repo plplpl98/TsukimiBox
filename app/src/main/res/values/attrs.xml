@@ -10,4 +10,7 @@
     <attr name="fabColorBackground" format="color" />
     <attr name="selectedColorPrimary" format="color" />
     <attr name="whiteOrTextPrimary" format="color" />
+    <declare-styleable name="CollapsiblePreferenceCategory">
+        <attr name="defaultCollapsed" format="boolean" />
+    </declare-styleable>
 </resources>

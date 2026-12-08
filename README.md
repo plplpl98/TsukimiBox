@@ -7,7 +7,10 @@
 ## 特性
 
 - **sing-box 1.14 内核**：完整迁移到新的 DNS server / inbound rule action / WireGuard endpoint 格式
+- **Clash Meta 风格 DNS 覆写**：内置 DNS 方案预设（默认 / 防污染 / Fake-IP / 仅直连）、Fake-IP 范围与过滤、Hosts、nameserver-policy
+- **液态玻璃外观**：半透明磨砂表面、主题渐变与高光描边，Android 12+ 对话框支持背景模糊
 - **Root (UID=0) 流量接管**：分应用代理、路由分流（TCP / UDP / DNS）与流量统计（见下节）
+- **热点共享 VPN**：热点 / USB / 蓝牙网络共享的客户端流量经 VPN 转发（需 Root，VPN 或 Root 模式）
 - **流量监控**：按应用、按周期统计并本地持久化，无需 Clash 面板
 - **Android TV**：遥控器 D-pad 焦点导航、TV banner、leanback 入口
 - **Material 3**：完整 M3 设计令牌（色彩 / 字阶 / 形状 / 层阶 / 动效）、21 套 HCT 色调主题、日间/夜间、圆角卡片与 M3 抽屉，Android 12+ 支持壁纸动态取色
@@ -24,6 +27,13 @@ UI 按 Material 3 规范实现（View/XML 体系），色彩值由官方 `@mater
 - **分应用代理**：列表顶部提供 `Root (UID=0)` 选项；代理模式下自动反转为黑名单（`addDisallowedApplication`）以突破 Android 无法对 UID=0 调用 `addAllowedApplication` 的限制，绕过模式下反之。
 - **策略路由（可选）**：开启「强制接管 Root 流量」后，VPN 建立时通过 `su` 注入 `uidrange 0-0` 的高优先级 `ip rule`，停止时自动清理。
 - **路由与统计**：自定义路由规则支持 `user_id: [0]`，流量监控页可单独查看 Root 的实时与历史流量。
+
+## 热点共享 VPN
+
+- 设置 → 路由 → 开启「热点共享 VPN」，仅支持 VPN 与 Root (Auto Redirect) 模式，需要 Root。
+- 自动识别热点 / USB / 蓝牙共享的下游接口，用 `ip rule` 把客户端流量导向专用的 `2088` 路由表，默认路由指向 VPN tun；局域网、链路本地与组播仍走主表，不影响客户端访问内网设备。
+- IPv4 / IPv6 单栈时会阻断另一协议族，避免热点客户端从物理链路泄漏。
+- 自动维护 `TSUKIMI_HOTSPOT` 防火墙链放行 tethering 转发；关闭服务或开关时清理规则、路由表与链。
 
 ## 支持协议
 

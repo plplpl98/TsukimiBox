@@ -165,10 +165,11 @@ class BaseService {
                         java.net.Proxy.Type.HTTP,
                         java.net.InetSocketAddress(io.nekohasekai.sagernet.fmt.LOCALHOST, proxy.activeMixedPort)
                     )
+                    val timeout = DataStore.connectionTestTimeout
                     val start = SystemClock.elapsedRealtime()
                     conn = (url.openConnection(httpProxy) as java.net.HttpURLConnection).apply {
-                        connectTimeout = 3000
-                        readTimeout = 3000
+                        connectTimeout = timeout
+                        readTimeout = timeout
                         instanceFollowRedirects = false
                         requestMethod = "GET"
                         setRequestProperty("Connection", "close")
@@ -189,7 +190,7 @@ class BaseService {
             }
             try {
                 return Libcore.urlTest(
-                    proxy.box, DataStore.connectionTestURL, 3000
+                    proxy.box, DataStore.connectionTestURL, DataStore.connectionTestTimeout
                 )
             } catch (e: Exception) {
                 error(Protocols.genFriendlyMsg(e.readableMessage))

@@ -958,7 +958,8 @@ fun buildConfig(
                 dns.servers.add(DNSServerOptions().apply {
                     type = "fakeip"
                     tag = "dns-fake"
-                    inet4_range = "198.18.0.0/15"
+                    inet4_range = DnsPreset.normalizeFakeIpRange(DataStore.dnsFakeIpRange)
+                        ?: DnsPreset.DEFAULT_FAKE_IP_RANGE
                     if (ipv6Mode != IPv6Mode.DISABLE) {
                         inet6_range = "fc00::/18"
                     }
@@ -982,7 +983,12 @@ fun buildConfig(
                     server = "dns-direct"
                 })
             }
-            // user defined domain -> DNS server policy, below hosts and above everything else
+            // Clash Meta fake-ip-filter: resolve these domains normally instead of faking them.
+            if (useFakeDns) {
+                val fakeIpFilterRules = DnsPreset.buildFakeIpFilterRules(DataStore.dnsFakeIpFilter)
+                if (fakeIpFilterRules.isNotEmpty()) dns.rules.addAll(0, fakeIpFilterRules)
+            }
+            // user defined domain -> DNS server policy, below hosts but above the fake-ip filter
             if (dnsPolicyRules.isNotEmpty()) {
                 dns.rules.addAll(0, dnsPolicyRules)
             }

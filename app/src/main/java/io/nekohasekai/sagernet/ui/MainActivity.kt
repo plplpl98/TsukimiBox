@@ -349,6 +349,36 @@ class MainActivity : ThemedActivity(),
             .show()
     }
 
+    /**
+     * The service button belongs to the profile list. On settings / DNS / tools it would sit
+     * on top of the last row and swallow taps, and fragment restoration after a theme or
+     * configuration change skips [displayFragment], so reconcile the visibility here too.
+     */
+    private fun syncServiceButtonVisibility(fragment: androidx.fragment.app.Fragment?) {
+        if (fragment is ConfigurationFragment) {
+            binding.stats.allowShow = true
+            binding.fab.show()
+        } else {
+            val showBar = DataStore.showBottomBar
+            binding.stats.allowShow = showBar
+            if (!showBar) binding.stats.performHide()
+            binding.fab.hide()
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::binding.isInitialized) {
+            // Let pending fragment transactions commit before deciding which screen is shown.
+            binding.fragmentHolder.post {
+                if (isFinishing || isDestroyed) return@post
+                syncServiceButtonVisibility(
+                    supportFragmentManager.findFragmentById(R.id.fragment_holder)
+                )
+            }
+        }
+    }
+
     override fun onNavigationItemSelected(item: MenuItem): Boolean {
         if (item.isChecked) binding.drawerLayout.closeDrawers() else {
             return displayFragmentWithId(item.itemId)
@@ -359,14 +389,7 @@ class MainActivity : ThemedActivity(),
 
     @SuppressLint("CommitTransaction")
     fun displayFragment(fragment: ToolbarFragment) {
-        if (fragment is ConfigurationFragment) {
-            binding.stats.allowShow = true
-            binding.fab.show()
-        } else if (!DataStore.showBottomBar) {
-            binding.stats.allowShow = false
-            binding.stats.performHide()
-            binding.fab.hide()
-        }
+        syncServiceButtonVisibility(fragment)
         val spot = captureFocusSpot()
         supportFragmentManager.beginTransaction()
             .setCustomAnimations(

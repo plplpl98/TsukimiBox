@@ -117,7 +117,7 @@ object DnsOverride {
 
     fun isIpLiteral(value: String): Boolean = isIpv4(value) || isIpv6(value)
 
-    private fun isIpv4(value: String): Boolean {
+    internal fun isIpv4(value: String): Boolean {
         val parts = value.split('.')
         if (parts.size != 4) return false
         return parts.all { part ->

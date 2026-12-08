@@ -80,6 +80,7 @@
     <string name="speed_detail">Proxy： %1$s↑ %2$s↓\nDirect： %3$s↑ %4$s↓</string>
     <string name="speed">%s/s</string>
     <string name="connection_test_testing">Testing…</string>
+    <string name="connection_test_latency">Latency %dms</string>
     <string name="connection_test_available">Success: HTTPS handshake took %dms</string>
     <string name="connection_test_available_http">Success: HTTP handshake took %dms</string>
     <string name="connection_test_error">Failed: %s</string>
@@ -113,7 +114,7 @@
     <string name="dns_override_text_hint">domain ip[, ip] per line</string>
     <string name="dns_override_text_help">One rule per line: domain ip[, ip].\n*.example.com matches subdomains only, +.example.com matches the domain and its subdomains. Lines starting with # are comments.</string>
     <string name="dns_override_ignored_lines">%1$d line(s) ignored</string>
-    <string name="dns_hosts">Domain rewrite</string>
+    <string name="dns_hosts">Hosts override</string>
     <string name="dns_policy">DNS policy</string>
     <string name="dns_policy_summary">Resolve chosen domains with a specific DNS server, Clash Meta style</string>
     <string name="dns_policy_count">%1$d policies</string>
@@ -135,10 +136,50 @@
     <string name="dns_policy_delete_message">Delete the policy for %1$s?</string>
     <string name="dns_policy_clear">Clear all</string>
     <string name="dns_policy_clear_message">Delete all %1$d policies?</string>
+    <string name="cag_appearance">Appearance &amp; theme</string>
+    <string name="liquid_glass">Liquid glass</string>
+    <string name="liquid_glass_summary">Translucent frosted surfaces over a soft theme gradient; Android 12+ also blurs behind dialogs</string>
+    <string name="dns_scheme">Built-in DNS scheme</string>
+    <string name="dns_scheme_summary">Clash Meta style presets for upstream DNS, Fake-IP and hosts</string>
+    <string name="dns_scheme_current">%1$s · %2$s</string>
+    <string name="dns_scheme_section_preset">Scheme preset</string>
+    <string name="dns_scheme_preset_hint">A preset fills the fields below; you can still edit them.</string>
+    <string name="dns_preset_default">Default</string>
+    <string name="dns_preset_anti_pollution">Anti-pollution</string>
+    <string name="dns_preset_fake_ip">Fake-IP</string>
+    <string name="dns_preset_direct_only">Direct only</string>
+    <string name="dns_preset_custom">Custom</string>
+    <string name="dns_scheme_section_servers">DNS servers</string>
+    <string name="dns_scheme_server_hint">The remote server resolves proxied domains; the direct server resolves rules and server addresses.</string>
+    <string name="dns_scheme_section_fakeip">Fake-IP</string>
+    <string name="dns_fake_ip_range">Fake-IP range</string>
+    <string name="dns_fake_ip_range_invalid">Invalid IPv4 CIDR, e.g. 198.18.0.0/15</string>
+    <string name="dns_fake_ip_filter">Fake-IP filter</string>
+    <string name="dns_fake_ip_filter_hint">One domain per line. Matched domains are resolved normally instead of getting a fake IP. Supports example.com, *.example.com and +.example.com.</string>
+    <string name="dns_scheme_section_advanced">Advanced</string>
+    <string name="dns_scheme_apply_hint">Changes are applied when you leave this page.</string>
+    <string name="dns_scheme_server_required">Remote and direct DNS cannot be empty</string>
+    <string name="dns_hosts_with_count">Hosts · %1$d rules</string>
+    <string name="dns_policy_with_count">DNS policy · %1$d rules</string>
+    <string name="cag_override">Override</string>
+    <string name="override_hosts_summary">Built-in · %1$d rules</string>
+    <string name="override_hosts_empty">Built-in · nothing added yet</string>
+    <string name="override_dns_summary">Built-in · %1$s</string>
+    <string name="override_dns_policy_summary">Built-in · %1$d policies</string>
+    <string name="override_dns_policy_empty">Built-in · nothing added yet</string>
+    <string name="override_rules_summary">Built-in · tap to manage route rules</string>
+    <string name="override_listen_summary">Built-in · mixed port %1$d</string>
+    <string name="override_listen_summary_lan">Built-in · mixed port %1$d · LAN access allowed</string>
+    <string name="override_system_dns">Append system DNS</string>
+    <string name="override_system_dns_summary">Built-in · system DNS is used as a resolver fallback</string>
+    <string name="cag_latency_test">Latency test</string>
+    <string name="connection_test_concurrent">Concurrency</string>
+    <string name="connection_test_concurrent_summary">Nodes tested at the same time. Higher finishes sooner, but concurrent tests can affect each other\'s latency.</string>
+    <string name="connection_test_timeout_setting_summary">Maximum time to wait for a single node, in milliseconds</string>
     <string name="port_local_dns">Local DNS Port</string>
     <string name="require_transproxy">Enable Transproxy Inbound</string>
     <string name="transproxy_mode">Transproxy Mode</string>
-    <string name="connection_test_url">Connection Test URL</string>
+    <string name="connection_test_url">Latency test URL</string>
     <!-- proxy category -->
     <string name="profile_name">Profile Name</string>
     <string name="server_address">Server</string>
@@ -366,9 +407,7 @@
     <string name="always_show_address_sum">Always display the server address on the configuration
         card</string>
     <string name="clear_traffic_statistics">Clear traffic statistics</string>
-    <string name="connection_test">Connection test</string>
-    <string name="tv_test">Test</string>
-    <string name="tv_profile_selected">Switched to %1$s</string>
+    <string name="connection_test">Latency test</string>
     <string name="tv_profile_current">Already the current node, press the round button to connect</string>
     <string name="connection_test_clear_results">Clear test results</string>
     <string name="connection_test_tcp_ping" translatable="false">TCPing</string>
@@ -666,6 +705,9 @@
     <string name="root_superuser_label">Root (Superuser)</string>
     <string name="root_traffic_takeover">Force Root Traffic Takeover (ip rule)</string>
     <string name="root_traffic_takeover_summary">Inject high-priority ip rule for UID=0 via su when VPN is active</string>
+    <string name="root_traffic_takeover_summary_root">Root mode: Auto Redirect already captures global traffic; this switch only matters when the per-app blacklist contains Root</string>
+    <string name="share_vpn_hotspot">Share VPN over hotspot</string>
+    <string name="share_vpn_hotspot_summary">Route hotspot / USB tethering clients through the VPN (requires root; VPN or Root mode)</string>
     <string name="flashlight">Flashlight</string>
     <string name="create_preferences_error">Failed to create preferences, please try again.</string>
     <string name="non_existent_outbound_warning">Warning: %1$s: A non-existent outbound was specified.</string>

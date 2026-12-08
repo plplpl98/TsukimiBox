@@ -1,13 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
-    <PreferenceCategory app:title="@string/general_settings">
-        <SwitchPreference
-            app:defaultValue="false"
-            app:icon="@drawable/ic_communication_phonelink_ring"
-            app:key="isAutoConnect"
-            app:summary="@string/auto_connect_summary"
-            app:title="@string/auto_connect" />
+
+    <moe.matsuri.nb4a.ui.CollapsiblePreferenceCategory
+        android:key="category_appearance"
+        app:title="@string/cag_appearance">
+
         <moe.matsuri.nb4a.ui.ColorPickerPreference
             android:title="@string/theme"
             app:icon="@drawable/ic_baseline_color_lens_24"
@@ -26,6 +24,27 @@
             app:key="dynamicColor"
             app:summary="@string/dynamic_color_summary"
             app:title="@string/dynamic_color" />
+        <SwitchPreference
+            app:defaultValue="false"
+            app:icon="@drawable/ic_baseline_texture_24"
+            app:key="liquidGlass"
+            app:summary="@string/liquid_glass_summary"
+            app:title="@string/liquid_glass" />
+        <SwitchPreference
+            app:key="showBottomBar"
+            app:title="@string/show_bottom_bar" />
+    </moe.matsuri.nb4a.ui.CollapsiblePreferenceCategory>
+
+    <moe.matsuri.nb4a.ui.CollapsiblePreferenceCategory
+        android:key="category_general"
+        app:title="@string/general_settings">
+
+        <SwitchPreference
+            app:defaultValue="false"
+            app:icon="@drawable/ic_communication_phonelink_ring"
+            app:key="isAutoConnect"
+            app:summary="@string/auto_connect_summary"
+            app:title="@string/auto_connect" />
         <moe.matsuri.nb4a.ui.SimpleMenuPreference
             app:defaultValue="vpn"
             app:entries="@array/service_modes"
@@ -87,22 +106,12 @@
             app:key="acquireWakeLock"
             app:summary="@string/acquire_wake_lock_summary"
             app:title="@string/acquire_wake_lock" />
-        <moe.matsuri.nb4a.ui.LongClickListPreference
-            app:defaultValue="0"
-            app:entries="@array/log_level"
-            app:entryValues="@array/int_array_5"
-            app:icon="@drawable/ic_baseline_bug_report_24"
-            app:key="logLevel"
-            app:title="@string/log_level"
-            app:useSimpleSummaryProvider="true" />
-        <moe.matsuri.nb4a.ui.EditConfigPreference
-            app:icon="@drawable/ic_baseline_layers_24"
-            app:key="globalCustomConfig"
-            app:title="@string/custom_config"
-            app:useSimpleSummaryProvider="true" />
-    </PreferenceCategory>
+    </moe.matsuri.nb4a.ui.CollapsiblePreferenceCategory>
 
-    <PreferenceCategory app:title="@string/cag_route">
+    <moe.matsuri.nb4a.ui.CollapsiblePreferenceCategory
+        android:key="category_route"
+        app:title="@string/cag_route">
+
         <SwitchPreference
             app:icon="@drawable/ic_navigation_apps"
             app:key="proxyApps"
@@ -114,6 +123,12 @@
             app:key="rootTrafficTakeover"
             app:summary="@string/root_traffic_takeover_summary"
             app:title="@string/root_traffic_takeover" />
+        <SwitchPreference
+            app:defaultValue="false"
+            app:icon="@drawable/ic_hardware_router"
+            app:key="shareVpnHotspot"
+            app:summary="@string/share_vpn_hotspot_summary"
+            app:title="@string/share_vpn_hotspot" />
         <SwitchPreference
             app:icon="@drawable/ic_baseline_legend_toggle_24"
             app:key="bypassLan"
@@ -150,67 +165,48 @@
             app:key="rulesProvider"
             app:title="@string/route_rules_provider"
             app:useSimpleSummaryProvider="true" />
-    </PreferenceCategory>
+    </moe.matsuri.nb4a.ui.CollapsiblePreferenceCategory>
 
-    <PreferenceCategory app:title="@string/cag_dns">
-        <EditTextPreference
-            app:defaultValue="https://dns.google/dns-query"
-            app:icon="@drawable/ic_action_dns"
-            app:key="remoteDns"
-            app:title="@string/remote_dns"
-            app:useSimpleSummaryProvider="true" />
-        <moe.matsuri.nb4a.ui.SimpleMenuPreference
-            app:defaultValue="auto"
-            app:entries="@array/dns_network_select"
-            app:entryValues="@array/dns_network_select"
-            app:key="domain_strategy_for_remote"
-            app:title="@string/domain_strategy_for_remote"
-            app:useSimpleSummaryProvider="true" />
-        <EditTextPreference
-            app:defaultValue="https://223.5.5.5/dns-query"
-            app:icon="@drawable/ic_action_dns"
-            app:key="directDns"
-            app:title="@string/direct_dns"
-            app:useSimpleSummaryProvider="true" />
-        <moe.matsuri.nb4a.ui.SimpleMenuPreference
-            app:defaultValue="auto"
-            app:entries="@array/dns_network_select"
-            app:entryValues="@array/dns_network_select"
-            app:key="domain_strategy_for_direct"
-            app:title="@string/domain_strategy_for_direct"
-            app:useSimpleSummaryProvider="true" />
-        <moe.matsuri.nb4a.ui.SimpleMenuPreference
-            app:defaultValue="auto"
-            app:entries="@array/dns_network_select"
-            app:entryValues="@array/dns_network_select"
-            app:key="domain_strategy_for_server"
-            app:title="@string/domain_strategy_for_server"
-            app:useSimpleSummaryProvider="true" />
-        <SwitchPreference
-            app:defaultValue="true"
-            app:icon="@drawable/ic_baseline_camera_24"
-            app:key="enableDnsRouting"
-            app:summary="@string/dns_routing_message"
-            app:title="@string/enable_dns_routing" />
-        <SwitchPreference
-            app:defaultValue="true"
-            app:icon="@drawable/ic_action_lock"
-            app:key="enableFakeDns"
-            app:summary="@string/fakedns_message"
-            app:title="@string/enable_fakedns" />
+    <moe.matsuri.nb4a.ui.CollapsiblePreferenceCategory
+        android:key="category_override"
+        app:title="@string/cag_override">
+
         <Preference
             app:icon="@drawable/ic_action_dns"
-            app:key="dnsOverride"
+            app:key="overrideHosts"
             app:summary="@string/dns_override_summary"
             app:title="@string/dns_hosts" />
         <Preference
             app:icon="@drawable/ic_action_dns"
-            app:key="dnsPolicy"
+            app:key="overrideDns"
+            app:summary="@string/dns_scheme_summary"
+            app:title="@string/dns_scheme" />
+        <Preference
+            app:icon="@drawable/ic_action_dns"
+            app:key="overrideDnsPolicy"
             app:summary="@string/dns_policy_summary"
             app:title="@string/dns_policy" />
-    </PreferenceCategory>
+        <Preference
+            app:icon="@drawable/ic_baseline_rule_folder_24"
+            app:key="overrideRules"
+            app:summary="@string/override_rules_summary"
+            app:title="@string/cag_route" />
+        <Preference
+            app:icon="@drawable/ic_baseline_nat_24"
+            app:key="overrideListen"
+            app:summary="@string/inbound_settings"
+            app:title="@string/inbound_settings" />
+        <Preference
+            app:icon="@drawable/ic_action_dns"
+            app:key="overrideSystemDns"
+            app:summary="@string/override_system_dns_summary"
+            app:title="@string/override_system_dns" />
+    </moe.matsuri.nb4a.ui.CollapsiblePreferenceCategory>
 
-    <PreferenceCategory app:title="@string/inbound_settings">
+    <moe.matsuri.nb4a.ui.CollapsiblePreferenceCategory
+        android:key="category_inbound"
+        app:title="@string/inbound_settings">
+
         <EditTextPreference
             app:icon="@drawable/ic_maps_directions_boat"
             app:key="mixedPort"
@@ -226,15 +222,44 @@
             app:key="allowAccess"
             app:summary="@string/allow_access_sum"
             app:title="@string/allow_access" />
-    </PreferenceCategory>
+    </moe.matsuri.nb4a.ui.CollapsiblePreferenceCategory>
 
-    <PreferenceCategory app:title="@string/cag_misc">
+    <moe.matsuri.nb4a.ui.CollapsiblePreferenceCategory
+        android:key="category_latency"
+        app:defaultCollapsed="true"
+        app:title="@string/cag_latency_test">
+
         <moe.matsuri.nb4a.ui.UrlTestPreference
             app:defaultValue="http://cp.cloudflare.com/"
             app:icon="@drawable/ic_baseline_cast_connected_24"
             app:key="connectionTestURL"
             app:title="@string/connection_test_url"
             app:useSimpleSummaryProvider="true" />
+        <moe.matsuri.nb4a.ui.SimpleMenuPreference
+            app:defaultValue="5"
+            app:entries="@array/latency_test_concurrent"
+            app:entryValues="@array/latency_test_concurrent_values"
+            app:icon="@drawable/ic_baseline_speed_24"
+            app:key="connectionTestConcurrent"
+            app:summary="@string/connection_test_concurrent_summary"
+            app:title="@string/connection_test_concurrent"
+            app:useSimpleSummaryProvider="true" />
+        <moe.matsuri.nb4a.ui.SimpleMenuPreference
+            app:defaultValue="3000"
+            app:entries="@array/latency_test_timeout"
+            app:entryValues="@array/latency_test_timeout_values"
+            app:icon="@drawable/ic_baseline_timelapse_24"
+            app:key="connectionTestTimeout"
+            app:summary="@string/connection_test_timeout_setting_summary"
+            app:title="@string/connection_test_timeout"
+            app:useSimpleSummaryProvider="true" />
+    </moe.matsuri.nb4a.ui.CollapsiblePreferenceCategory>
+
+    <moe.matsuri.nb4a.ui.CollapsiblePreferenceCategory
+        android:key="category_misc"
+        app:defaultCollapsed="true"
+        app:title="@string/cag_misc">
+
         <SwitchPreference
             app:icon="@drawable/baseline_construction_24"
             app:key="enableClashAPI"
@@ -264,12 +289,26 @@
             app:key="appTLSVersion"
             app:title="@string/app_tls_version"
             app:useSimpleSummaryProvider="true" />
-        <SwitchPreference
-            app:key="showBottomBar"
-            app:title="@string/show_bottom_bar" />
-    </PreferenceCategory>
+        <moe.matsuri.nb4a.ui.LongClickListPreference
+            app:defaultValue="0"
+            app:entries="@array/log_level"
+            app:entryValues="@array/int_array_5"
+            app:icon="@drawable/ic_baseline_bug_report_24"
+            app:key="logLevel"
+            app:title="@string/log_level"
+            app:useSimpleSummaryProvider="true" />
+        <moe.matsuri.nb4a.ui.EditConfigPreference
+            app:icon="@drawable/ic_baseline_layers_24"
+            app:key="globalCustomConfig"
+            app:title="@string/custom_config"
+            app:useSimpleSummaryProvider="true" />
+    </moe.matsuri.nb4a.ui.CollapsiblePreferenceCategory>
 
-    <PreferenceCategory app:title="@string/cag_language">
+    <moe.matsuri.nb4a.ui.CollapsiblePreferenceCategory
+        android:key="category_language"
+        app:defaultCollapsed="true"
+        app:title="@string/cag_language">
+
         <moe.matsuri.nb4a.ui.SimpleMenuPreference
             app:defaultValue=""
             app:entries="@array/app_languages"
@@ -278,5 +317,6 @@
             app:key="appLanguage"
             app:title="@string/app_language"
             app:useSimpleSummaryProvider="true" />
-    </PreferenceCategory>
+    </moe.matsuri.nb4a.ui.CollapsiblePreferenceCategory>
+
 </PreferenceScreen>

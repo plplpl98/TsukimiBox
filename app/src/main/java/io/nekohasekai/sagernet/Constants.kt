@@ -28,6 +28,19 @@ object Key {
     const val ENABLE_FAKEDNS = "enableFakeDns"
     const val DNS_OVERRIDE = "dnsOverride"
     const val DNS_POLICY = "dnsPolicy"
+    const val DNS_SCHEME = "dnsScheme"
+    const val OVERRIDE_HOSTS = "overrideHosts"
+    const val OVERRIDE_DNS = "overrideDns"
+    const val OVERRIDE_DNS_POLICY = "overrideDnsPolicy"
+    const val OVERRIDE_RULES = "overrideRules"
+    const val OVERRIDE_LISTEN = "overrideListen"
+    const val OVERRIDE_SYSTEM_DNS = "overrideSystemDns"
+    const val DNS_PRESET = "dnsPreset"
+    const val DNS_FAKEIP_RANGE = "dnsFakeIpRange"
+    const val DNS_FAKEIP_FILTER = "dnsFakeIpFilter"
+
+    const val LIQUID_GLASS = "liquidGlass"
+    const val CONNECTION_TEST_TIMEOUT = "connectionTestTimeout"
 
     const val IPV6_MODE = "ipv6Mode"
 
@@ -36,6 +49,7 @@ object Key {
     const val INDIVIDUAL = "individual"
     const val METERED_NETWORK = "meteredNetwork"
     const val ROOT_TRAFFIC_TAKEOVER = "rootTrafficTakeover"
+    const val SHARE_VPN_HOTSPOT = "shareVpnHotspot"
 
     const val TRAFFIC_SNIFFING = "trafficSniffing"
     const val RESOLVE_DESTINATION = "resolveDestination"

@@ -19,6 +19,7 @@ import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.preference.EditTextPreferenceModifiers
 import io.nekohasekai.sagernet.fmt.DnsOverride
 import io.nekohasekai.sagernet.fmt.DnsPolicy
+import io.nekohasekai.sagernet.fmt.DnsPreset
 import io.nekohasekai.sagernet.ktx.*
 import io.nekohasekai.sagernet.utils.Theme
 import io.nekohasekai.sagernet.widget.ListListener
@@ -39,22 +40,47 @@ class SettingsPreferenceFragment : TvPreferenceFragmentCompat() {
         ViewCompat.setOnApplyWindowInsetsListener(listView, ListListener)
     }
 
-    private fun updateDnsOverrideSummary(preference: Preference) {
+    private fun updateOverrideHostsSummary(preference: Preference) {
         val count = DnsOverride.parse(DataStore.dnsOverride).entries.size
         preference.summary = if (count == 0) {
-            getString(R.string.dns_override_summary)
+            getString(R.string.override_hosts_empty)
         } else {
-            getString(R.string.dns_override_count, count)
+            getString(R.string.override_hosts_summary, count)
         }
     }
 
-    private fun updateDnsPolicySummary(preference: Preference) {
+    private fun updateOverrideDnsPolicySummary(preference: Preference) {
         val count = DnsPolicy.parse(DataStore.dnsPolicy).entries.size
         preference.summary = if (count == 0) {
-            getString(R.string.dns_policy_summary)
+            getString(R.string.override_dns_policy_empty)
         } else {
-            getString(R.string.dns_policy_count, count)
+            getString(R.string.override_dns_policy_summary, count)
         }
+    }
+
+    private fun updateOverrideListenSummary(preference: Preference) {
+        preference.summary = if (DataStore.allowAccess) {
+            getString(R.string.override_listen_summary_lan, DataStore.mixedPort)
+        } else {
+            getString(R.string.override_listen_summary, DataStore.mixedPort)
+        }
+    }
+
+    private fun dnsPresetLabel(id: String): String = getString(
+        when (id) {
+            DnsPreset.ANTI_POLLUTION -> R.string.dns_preset_anti_pollution
+            DnsPreset.FAKE_IP -> R.string.dns_preset_fake_ip
+            DnsPreset.DIRECT_ONLY -> R.string.dns_preset_direct_only
+            DnsPreset.CUSTOM -> R.string.dns_preset_custom
+            else -> R.string.dns_preset_default
+        }
+    )
+
+    private fun updateOverrideDnsSummary(preference: Preference) {
+        preference.summary = getString(
+            R.string.override_dns_summary,
+            dnsPresetLabel(DataStore.dnsPreset)
+        )
     }
 
     private val reloadListener = Preference.OnPreferenceChangeListener { _, _ ->
@@ -66,6 +92,11 @@ class SettingsPreferenceFragment : TvPreferenceFragmentCompat() {
         preferenceManager.preferenceDataStore = DataStore.configurationStore
         DataStore.initGlobal()
         addPreferencesFromResource(R.xml.global_preferences)
+
+        val root = preferenceScreen
+        for (i in 0 until root.preferenceCount) {
+            (root.getPreference(i) as? CollapsiblePreferenceCategory)?.applyInitialState()
+        }
 
         val appLanguage = findPreference<SimpleMenuPreference>(Key.APP_LANGUAGE)
         if (appLanguage != null) {
@@ -109,6 +140,12 @@ class SettingsPreferenceFragment : TvPreferenceFragmentCompat() {
             requireActivity().recreate()
             true
         }
+        val liquidGlass = findPreference<SwitchPreference>(Key.LIQUID_GLASS)
+        liquidGlass?.setOnPreferenceChangeListener { _, newValue ->
+            DataStore.liquidGlass = newValue as Boolean
+            requireActivity().recreate()
+            true
+        }
         val mixedPort = findPreference<EditTextPreference>(Key.MIXED_PORT)!!
         val serviceMode = findPreference<Preference>(Key.SERVICE_MODE)!!
         val allowAccess = findPreference<Preference>(Key.ALLOW_ACCESS)!!
@@ -121,23 +158,35 @@ class SettingsPreferenceFragment : TvPreferenceFragmentCompat() {
         val bypassLan = findPreference<SwitchPreference>(Key.BYPASS_LAN)!!
         val bypassLanInCore = findPreference<SwitchPreference>(Key.BYPASS_LAN_IN_CORE)!!
         val rootTrafficTakeover = findPreference<SwitchPreference>(Key.ROOT_TRAFFIC_TAKEOVER)
+        val shareVpnHotspot = findPreference<SwitchPreference>(Key.SHARE_VPN_HOTSPOT)
 
-        val remoteDns = findPreference<EditTextPreference>(Key.REMOTE_DNS)!!
-        val directDns = findPreference<EditTextPreference>(Key.DIRECT_DNS)!!
-        val enableDnsRouting = findPreference<SwitchPreference>(Key.ENABLE_DNS_ROUTING)!!
-        val enableFakeDns = findPreference<SwitchPreference>(Key.ENABLE_FAKEDNS)!!
-        val dnsOverride = findPreference<Preference>(Key.DNS_OVERRIDE)!!
-        dnsOverride.setOnPreferenceClickListener {
+        val overrideHosts = findPreference<Preference>(Key.OVERRIDE_HOSTS)
+        overrideHosts?.setOnPreferenceClickListener {
             startActivity(Intent(requireContext(), DnsOverrideActivity::class.java))
             true
         }
-        updateDnsOverrideSummary(dnsOverride)
-        val dnsPolicy = findPreference<Preference>(Key.DNS_POLICY)!!
-        dnsPolicy.setOnPreferenceClickListener {
+        overrideHosts?.let { updateOverrideHostsSummary(it) }
+        val overrideDns = findPreference<Preference>(Key.OVERRIDE_DNS)
+        overrideDns?.setOnPreferenceClickListener {
+            startActivity(Intent(requireContext(), DnsSettingsActivity::class.java))
+            true
+        }
+        overrideDns?.let { updateOverrideDnsSummary(it) }
+        val overrideDnsPolicy = findPreference<Preference>(Key.OVERRIDE_DNS_POLICY)
+        overrideDnsPolicy?.setOnPreferenceClickListener {
             startActivity(Intent(requireContext(), DnsPolicyActivity::class.java))
             true
         }
-        updateDnsPolicySummary(dnsPolicy)
+        overrideDnsPolicy?.let { updateOverrideDnsPolicySummary(it) }
+        val overrideRules = findPreference<Preference>(Key.OVERRIDE_RULES)
+        overrideRules?.setOnPreferenceClickListener {
+            (requireActivity() as? MainActivity)?.displayFragmentWithId(R.id.nav_route)
+            true
+        }
+        findPreference<Preference>(Key.OVERRIDE_LISTEN)?.let { updateOverrideListenSummary(it) }
+        findPreference<Preference>(Key.OVERRIDE_SYSTEM_DNS)?.let {
+            it.summary = getString(R.string.override_system_dns_summary)
+        }
 
         val logLevel = findPreference<LongClickListPreference>(Key.LOG_LEVEL)!!
         val mtu = findPreference<MTUPreference>(Key.MTU)!!
@@ -201,6 +250,14 @@ class SettingsPreferenceFragment : TvPreferenceFragmentCompat() {
 
         fun updateModeDependentPreferences(mode: String) {
             rootTrafficTakeover?.isEnabled = mode == Key.MODE_VPN || mode == Key.MODE_ROOT
+            rootTrafficTakeover?.summary = requireContext().getString(
+                if (mode == Key.MODE_ROOT) {
+                    R.string.root_traffic_takeover_summary_root
+                } else {
+                    R.string.root_traffic_takeover_summary
+                }
+            )
+            shareVpnHotspot?.isEnabled = mode == Key.MODE_VPN || mode == Key.MODE_ROOT
             appendHttpProxy.isEnabled = mode == Key.MODE_VPN
             // TUN implementation is selectable again (upstream behaviour); changing it reloads the service.
             tunImplementation.isEnabled = true
@@ -226,12 +283,8 @@ class SettingsPreferenceFragment : TvPreferenceFragmentCompat() {
         bypassLan.onPreferenceChangeListener = reloadListener
         bypassLanInCore.onPreferenceChangeListener = reloadListener
         rootTrafficTakeover?.onPreferenceChangeListener = reloadListener
+        shareVpnHotspot?.onPreferenceChangeListener = reloadListener
         mtu.onPreferenceChangeListener = reloadListener
-
-        enableFakeDns.onPreferenceChangeListener = reloadListener
-        remoteDns.onPreferenceChangeListener = reloadListener
-        directDns.onPreferenceChangeListener = reloadListener
-        enableDnsRouting.onPreferenceChangeListener = reloadListener
 
         ipv6Mode.onPreferenceChangeListener = reloadListener
         allowAccess.onPreferenceChangeListener = reloadListener
@@ -251,8 +304,10 @@ class SettingsPreferenceFragment : TvPreferenceFragmentCompat() {
         if (::globalCustomConfig.isInitialized) {
             globalCustomConfig.notifyChanged()
         }
-        findPreference<Preference>(Key.DNS_OVERRIDE)?.let { updateDnsOverrideSummary(it) }
-        findPreference<Preference>(Key.DNS_POLICY)?.let { updateDnsPolicySummary(it) }
+        findPreference<Preference>(Key.OVERRIDE_HOSTS)?.let { updateOverrideHostsSummary(it) }
+        findPreference<Preference>(Key.OVERRIDE_DNS)?.let { updateOverrideDnsSummary(it) }
+        findPreference<Preference>(Key.OVERRIDE_DNS_POLICY)?.let { updateOverrideDnsPolicySummary(it) }
+        findPreference<Preference>(Key.OVERRIDE_LISTEN)?.let { updateOverrideListenSummary(it) }
     }
 
 }

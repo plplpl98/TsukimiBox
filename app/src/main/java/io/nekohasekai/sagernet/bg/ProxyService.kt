@@ -50,12 +50,22 @@ class ProxyService : Service(), BaseService.Interface {
         super.startProcesses()
         if (rootMode) {
             data.proxy?.awaitRootReady()
+            if (DataStore.shareVpnHotspot) {
+                RootRouteController.startHotspotSharing(
+                    ipv6Mode = DataStore.ipv6Mode,
+                    privateVlan4Client = VpnService.PRIVATE_VLAN4_CLIENT,
+                    privateVlan6Client = VpnService.PRIVATE_VLAN6_CLIENT
+                )
+            } else {
+                RootRouteController.stopHotspotSharing()
+            }
         }
     }
 
     override fun killProcesses() {
         val wasRootMode = startedInRootMode || (data.proxy?.isRootDaemon == true)
         super.killProcesses()
+        RootRouteController.stopHotspotSharing()
         if (wasRootMode) {
             RootRouteController.stopRootCoreAndCleanup(sync = false)
             startedInRootMode = false

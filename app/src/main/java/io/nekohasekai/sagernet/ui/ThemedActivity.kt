@@ -9,6 +9,7 @@ import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import com.google.android.material.appbar.AppBarLayout
@@ -42,8 +43,19 @@ abstract class ThemedActivity : AppCompatActivity {
         if (DataStore.dynamicColor) {
             DynamicColors.applyToActivityIfAvailable(this)
         }
+        Theme.applyGlass(this)
 
         super.onCreate(savedInstanceState)
+
+        if (DataStore.liquidGlass) {
+            // The glass window background is light in day and dark at night; keep the
+            // status / navigation icons legible on both.
+            val lightIcons = !Theme.usingNightMode()
+            WindowCompat.getInsetsController(window, window.decorView).apply {
+                isAppearanceLightStatusBars = lightIcons
+                isAppearanceLightNavigationBars = lightIcons
+            }
+        }
 
         uiMode = resources.configuration.uiMode
 

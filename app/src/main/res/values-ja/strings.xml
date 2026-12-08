@@ -96,7 +96,7 @@
     <string name="port_local_dns">ローカルDNSポート</string>
     <string name="require_transproxy">透過プロキシ (Transproxy) インバウンドを有効化</string>
     <string name="transproxy_mode">透過プロキシモード</string>
-    <string name="connection_test_url">テスト用リンクを接続</string>
+    <string name="connection_test_url">レイテンシテスト URL</string>
     <string name="profile_name">プロフィール名</string>
     <string name="server_address">サーバー</string>
     <string name="server_port">リモートポート</string>
@@ -295,7 +295,7 @@
     <string name="always_show_address">サーバーアドレスを常に表示</string>
     <string name="always_show_address_sum">設定カード上にサーバーアドレスを常に表示します</string>
     <string name="clear_traffic_statistics">トラフィック統計をクリア</string>
-    <string name="connection_test">接続テスト</string>
+    <string name="connection_test">レイテンシテスト</string>
     <string name="connection_test_clear_results">テスト結果をクリア</string>
     <string name="connection_test_tcp_ping" translatable="false">TCPing</string>
     <string name="connection_test_tcp_ping_unavailable">TCPing 利用不可</string>
@@ -554,4 +554,48 @@
     <string name="root_superuser_label">Root (Superuser)</string>
     <string name="root_traffic_takeover">Root 通信を強制プロキシ (ip rule)</string>
     <string name="root_traffic_takeover_summary">VPN 有効時に su 経由で UID=0 用高優先度 ip rule を注入する</string>
+    <string name="root_traffic_takeover_summary_root">Root モードでは AutoRedirect が全体の通信を既に取得します。このスイッチはアプリ別ブラックリストに Root が含まれる場合のみ有効です</string>
+    <string name="share_vpn_hotspot">ホットスポットで VPN を共有</string>
+    <string name="share_vpn_hotspot_summary">テザリング先の通信を VPN 経由で転送します（Root が必要、VPN / Root モードのみ）</string>
+    <string name="cag_override">オーバーライド</string>
+    <string name="override_hosts_summary">内蔵を使用 · %1$d 件</string>
+    <string name="override_hosts_empty">内蔵を使用 · 未追加</string>
+    <string name="override_dns_summary">内蔵を使用 · %1$s</string>
+    <string name="override_dns_policy_summary">内蔵を使用 · %1$d 件</string>
+    <string name="override_dns_policy_empty">内蔵を使用 · 未追加</string>
+    <string name="override_rules_summary">内蔵を使用 · タップしてルート設定へ</string>
+    <string name="override_listen_summary">内蔵を使用 · 混合ポート %1$d</string>
+    <string name="override_listen_summary_lan">内蔵を使用 · 混合ポート %1$d · LAN 接続許可</string>
+    <string name="override_system_dns">システム DNS を追加</string>
+    <string name="override_system_dns_summary">内蔵を使用 · システム DNS をフォールバックリゾルバに使用</string>
+    <string name="cag_latency_test">速度テスト</string>
+    <string name="connection_test_concurrent">同時実行数</string>
+    <string name="connection_test_concurrent_summary">同時にテストするノード数。大きいほど早く終わりますが、相互に遅延へ影響する場合があります</string>
+    <string name="connection_test_timeout_setting_summary">1 ノードあたりの最大待機時間（ミリ秒）</string>
+    <string name="connection_test_latency">レイテンシ %dms</string>
+        <string name="cag_appearance">外観とテーマ</string>
+    <string name="liquid_glass">リキッドグラス</string>
+    <string name="liquid_glass_summary">半透明のすりガラス風カードとテーマグラデーション。Android 12+ ではダイアログ背後もぼかします</string>
+    <string name="dns_scheme">内蔵 DNS スキーム</string>
+    <string name="dns_scheme_summary">Clash Meta 風の上流 DNS、Fake-IP、hosts プリセット</string>
+    <string name="dns_scheme_current">%1$s · %2$s</string>
+    <string name="dns_scheme_section_preset">スキームプリセット</string>
+    <string name="dns_scheme_preset_hint">プリセットは下の項目を埋めるだけです。編集もできます。</string>
+    <string name="dns_preset_default">デフォルト</string>
+    <string name="dns_preset_anti_pollution">汚染対策</string>
+    <string name="dns_preset_fake_ip">Fake-IP</string>
+    <string name="dns_preset_direct_only">直接のみ</string>
+    <string name="dns_preset_custom">カスタム</string>
+    <string name="dns_scheme_section_servers">DNS サーバー</string>
+    <string name="dns_scheme_server_hint">リモート DNS はプロキシ対象ドメインを、直接 DNS はルールとサーバーアドレスを解決します。</string>
+    <string name="dns_scheme_section_fakeip">Fake-IP</string>
+    <string name="dns_fake_ip_range">Fake-IP 範囲</string>
+    <string name="dns_fake_ip_range_invalid">無効な IPv4 CIDR（例: 198.18.0.0/15）</string>
+    <string name="dns_fake_ip_filter">Fake-IP フィルター</string>
+    <string name="dns_fake_ip_filter_hint">1 行に 1 ドメイン。一致したドメインは Fake-IP を割り当てず通常解決します。example.com、*.example.com、+.example.com に対応。</string>
+    <string name="dns_scheme_section_advanced">詳細</string>
+    <string name="dns_scheme_apply_hint">この画面を離れるときに変更が適用されます。</string>
+    <string name="dns_scheme_server_required">リモート DNS と直接 DNS は空にできません</string>
+    <string name="dns_hosts_with_count">Hosts · %1$d 件</string>
+    <string name="dns_policy_with_count">DNS ポリシー · %1$d 件</string>
 </resources>

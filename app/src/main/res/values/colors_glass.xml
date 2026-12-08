@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="glass_base">#FFF7F3F6</color>
+    <color name="glass_surface">#D9FAF7FA</color>
+    <color name="glass_surface_container_lowest">#73FFFFFF</color>
+    <color name="glass_surface_container_low">#8FFFFFFF</color>
+    <color name="glass_surface_container">#A6FFFFFF</color>
+    <color name="glass_surface_container_high">#BFFFFFFF</color>
+    <color name="glass_surface_container_highest">#D1FFFFFF</color>
+    <color name="glass_card">#B8FFFFFF</color>
+    <color name="glass_stroke">#66FFFFFF</color>
+    <color name="glass_outline">#33000000</color>
+    <color name="glass_outline_variant">#1F000000</color>
+</resources>

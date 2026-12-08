@@ -1565,14 +1565,6 @@ class ConfigurationFragment @JvmOverloads constructor(
                                         reloadAccess.unlock()
                                     }
                                 }
-                                onMainDispatcher {
-                                    (requireActivity() as MainActivity).snackbar(
-                                        getString(
-                                            R.string.tv_profile_selected,
-                                            proxyEntity.displayName()
-                                        )
-                                    ).show()
-                                }
                             } else if (SagerNet.isTv) {
                                 // Selecting is the only thing OK does here: a second press on
                                 // the current node used to toggle the service, which read as

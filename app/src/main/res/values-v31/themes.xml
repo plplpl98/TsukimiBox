@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+ can blur the window behind dialogs; the activity itself keeps the
+         pre-blurred theme gradient, which is much cheaper than live content blurring. -->
+    <style name="ThemeOverlay.SagerNet.LiquidGlass" parent="ThemeOverlay.SagerNet.LiquidGlass.Base">
+        <item name="android:windowBlurBehindEnabled">true</item>
+        <item name="android:windowBlurBehindRadius">28dp</item>
+    </style>
+</resources>

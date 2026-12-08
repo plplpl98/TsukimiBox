@@ -12,6 +12,7 @@ import io.nekohasekai.sagernet.bg.VpnService
 import io.nekohasekai.sagernet.database.preference.OnPreferenceDataStoreChangeListener
 import io.nekohasekai.sagernet.database.preference.PublicDatabase
 import io.nekohasekai.sagernet.database.preference.RoomPreferenceDataStore
+import io.nekohasekai.sagernet.fmt.DnsPreset
 import io.nekohasekai.sagernet.ktx.boolean
 import io.nekohasekai.sagernet.ktx.int
 import io.nekohasekai.sagernet.ktx.long
@@ -97,6 +98,7 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     var isExpert by configurationStore.boolean(Key.APP_EXPERT)
     var appTheme by configurationStore.int(Key.APP_THEME)
     var dynamicColor by configurationStore.boolean(Key.DYNAMIC_COLOR)
+    var liquidGlass by configurationStore.boolean(Key.LIQUID_GLASS)
     var appLanguage by configurationStore.string(Key.APP_LANGUAGE) { "" }
     var nightTheme by configurationStore.stringToInt(Key.NIGHT_THEME)
     var serviceMode by configurationStore.string(Key.SERVICE_MODE) { Key.MODE_VPN }
@@ -122,6 +124,9 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     var directDns by configurationStore.string(Key.DIRECT_DNS) { "https://223.5.5.5/dns-query" }
     var enableDnsRouting by configurationStore.boolean(Key.ENABLE_DNS_ROUTING) { true }
     var enableFakeDns by configurationStore.boolean(Key.ENABLE_FAKEDNS) { true }
+    var dnsPreset by configurationStore.string(Key.DNS_PRESET) { DnsPreset.DEFAULT }
+    var dnsFakeIpRange by configurationStore.string(Key.DNS_FAKEIP_RANGE) { DnsPreset.DEFAULT_FAKE_IP_RANGE }
+    var dnsFakeIpFilter by configurationStore.string(Key.DNS_FAKEIP_FILTER)
     var dnsOverride by configurationStore.string(Key.DNS_OVERRIDE) { "" }
 
     var dnsPolicy by configurationStore.string(Key.DNS_POLICY) { "" }
@@ -165,13 +170,15 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     var bypass by configurationStore.boolean(Key.BYPASS_MODE) { true }
     var individual by configurationStore.string(Key.INDIVIDUAL)
     var rootTrafficTakeover by configurationStore.boolean(Key.ROOT_TRAFFIC_TAKEOVER)
+    var shareVpnHotspot by configurationStore.boolean(Key.SHARE_VPN_HOTSPOT)
     var showDirectSpeed by configurationStore.boolean(Key.SHOW_DIRECT_SPEED) { true }
 
     val persistAcrossReboot by configurationStore.boolean(Key.PERSIST_ACROSS_REBOOT) { false }
 
     var appendHttpProxy by configurationStore.boolean(Key.APPEND_HTTP_PROXY)
     var connectionTestURL by configurationStore.string(Key.CONNECTION_TEST_URL) { CONNECTION_TEST_URL }
-    var connectionTestConcurrent by configurationStore.int("connectionTestConcurrent") { 5 }
+    var connectionTestConcurrent by configurationStore.stringToInt("connectionTestConcurrent") { 5 }
+    var connectionTestTimeout by configurationStore.stringToInt(Key.CONNECTION_TEST_TIMEOUT) { 3000 }
     var alwaysShowAddress by configurationStore.boolean(Key.ALWAYS_SHOW_ADDRESS)
 
     var tunImplementation by configurationStore.stringToInt(Key.TUN_IMPLEMENTATION) { TunImplementation.GVISOR }

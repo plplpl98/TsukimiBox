@@ -58,6 +58,7 @@ class VpnService : BaseVpnService(),
     @Suppress("EXPERIMENTAL_API_USAGE")
     override fun killProcesses() {
         RootRouteController.disableRootRouting()
+        RootRouteController.stopHotspotSharing()
         conn?.close()
         conn = null
         super.killProcesses()
@@ -297,6 +298,17 @@ class VpnService : BaseVpnService(),
             )
         } else {
             RootRouteController.disableRootRouting()
+        }
+
+        if (DataStore.shareVpnHotspot) {
+            RootRouteController.startHotspotSharing(
+                ipv6Mode = ipv6Mode,
+                privateVlan4Client = PRIVATE_VLAN4_CLIENT,
+                privateVlan6Client = PRIVATE_VLAN6_CLIENT
+            )
+        } else {
+            // Clear stale rules left behind if the previous process was killed abruptly.
+            RootRouteController.stopHotspotSharing(force = true)
         }
 
         return conn!!.fd
