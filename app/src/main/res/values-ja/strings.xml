@@ -573,6 +573,7 @@
     <string name="connection_test_concurrent_summary">同時にテストするノード数。大きいほど早く終わりますが、相互に遅延へ影響する場合があります</string>
     <string name="connection_test_timeout_setting_summary">1 ノードあたりの最大待機時間（ミリ秒）</string>
     <string name="connection_test_latency">レイテンシ %dms</string>
+    <string name="connection_test_latency_ip">レイテンシ %1$dms\n%2$s · %3$s</string>
         <string name="cag_appearance">外観とテーマ</string>
     <string name="tv_interface_scale">インターフェースの拡大率</string>
     <string name="tv_interface_scale_summary">画面が遠いときにインターフェースを拡大します</string>

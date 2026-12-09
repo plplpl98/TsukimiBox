@@ -18,10 +18,13 @@ import io.nekohasekai.sagernet.bg.BaseService
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.ktx.*
 import io.nekohasekai.sagernet.ui.MainActivity
+import io.nekohasekai.sagernet.utils.IpRegion
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -188,12 +191,30 @@ class StatsBar @JvmOverloads constructor(
         connectionTest = activity.lifecycleScope.launch {
             val started = SystemClock.elapsedRealtime()
             var failed = false
+            // Latency and region are independent requests, so the IP lookup runs alongside
+            // the URL test instead of adding its round-trip to the displayed latency.
+            val ipLookup = async(Dispatchers.IO) {
+                val id = DataStore.ipRegionApi
+                val url = IpRegion.urlFor(id, DataStore.ipRegionCustomUrl) ?: return@async null
+                withTimeoutOrNull(IP_LOOKUP_TIMEOUT) {
+                    try {
+                        IpRegion.fetch(url, id, IP_LOOKUP_TIMEOUT.toInt())
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Logs.w(e.toString())
+                        null
+                    }
+                }
+            }
             val result = try {
                 val elapsed = withContext(Dispatchers.IO) { activity.urlTest() }
-                context.getString(R.string.connection_test_latency, elapsed)
+                formatTestResult(elapsed, ipLookup.await())
             } catch (e: CancellationException) {
+                ipLookup.cancel()
                 throw e
             } catch (e: Exception) {
+                ipLookup.cancel()
                 Logs.w(e.toString())
                 failed = true
                 activity.snackbar(
@@ -214,9 +235,22 @@ class StatsBar @JvmOverloads constructor(
         }
     }
 
+    private fun formatTestResult(elapsed: Int, info: IpRegion.Info?): String =
+        if (info == null) {
+            context.getString(R.string.connection_test_latency, elapsed)
+        } else {
+            context.getString(
+                R.string.connection_test_latency_ip,
+                elapsed,
+                info.ip,
+                info.country.ifBlank { context.getString(R.string.ip_region_unknown) },
+            )
+        }
+
     companion object {
         private const val MIN_TEST_DURATION = 400L
-        private const val SUCCESS_RESULT_SHOW = 3_000L
+        private const val SUCCESS_RESULT_SHOW = 5_000L
         private const val FAIL_RESULT_SHOW = 5_000L
+        private const val IP_LOOKUP_TIMEOUT = 4_000L
     }
 }

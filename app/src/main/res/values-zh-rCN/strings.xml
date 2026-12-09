@@ -81,6 +81,7 @@
     <string name="speed">%s/s</string>
     <string name="connection_test_testing">测试中…</string>
     <string name="connection_test_latency">延迟 %dms</string>
+    <string name="connection_test_latency_ip">延迟 %1$dms\n%2$s · %3$s</string>
     <string name="connection_test_available">连接成功: HTTPS 握手耗时 %dms</string>
     <string name="connection_test_available_http">连接成功: HTTP 握手耗时 %dms</string>
     <string name="connection_test_error">失败: %s</string>

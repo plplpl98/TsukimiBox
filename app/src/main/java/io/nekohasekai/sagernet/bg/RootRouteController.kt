@@ -307,6 +307,10 @@ object RootRouteController {
         append("ip6tables -F TSUKIMI_HOTSPOT 2>/dev/null || true\n")
         append("iptables -X TSUKIMI_HOTSPOT 2>/dev/null || true\n")
         append("ip6tables -X TSUKIMI_HOTSPOT 2>/dev/null || true\n")
+        // Source NAT for tethered clients, removed with the chain that owns it.
+        append("while iptables -t nat -D POSTROUTING -j TSUKIMI_HOTSPOT_NAT 2>/dev/null; do :; done\n")
+        append("iptables -t nat -F TSUKIMI_HOTSPOT_NAT 2>/dev/null || true\n")
+        append("iptables -t nat -X TSUKIMI_HOTSPOT_NAT 2>/dev/null || true\n")
         append("ip -4 route flush table $HOTSPOT_ROUTE_TABLE 2>/dev/null || true\n")
         append("ip -6 route flush table $HOTSPOT_ROUTE_TABLE 2>/dev/null || true\n")
         append("ip -4 route flush cache 2>/dev/null || true\n")
@@ -348,8 +352,24 @@ object RootRouteController {
         }
         append("IFACES='$ifaceList'\n")
         append("if [ -n \"\$IFACES\" ]; then\n")
-        append("  if [ -n \"\$TUN4\" ]; then ip -4 route replace default dev \"\$TUN4\" table $HOTSPOT_ROUTE_TABLE 2>/dev/null || true; fi\n")
-        append("  if [ -n \"\$TUN6\" ]; then ip -6 route replace default dev \"\$TUN6\" table $HOTSPOT_ROUTE_TABLE 2>/dev/null || true; fi\n")
+        append("  if [ -n \"\$TUN4\" ]; then\n")
+        append("    ip -4 route replace default dev \"\$TUN4\" table $HOTSPOT_ROUTE_TABLE 2>/dev/null || true\n")
+        // Tethering normally enables forwarding, but VPN mode may start before the hotspot
+        // framework does, so set both forwarding and the strict reverse-path checks that
+        // would otherwise drop client packets entering the tun from wlan.
+        append("    echo 1 > /proc/sys/net/ipv4/ip_forward 2>/dev/null || true\n")
+        append("    echo 0 > /proc/sys/net/ipv4/conf/\"\$TUN4\"/rp_filter 2>/dev/null || true\n")
+        // Clients keep their private source address on the way to the tun, which sing-box
+        // may treat as local traffic. Masquerading to the tun address is the classic VPN
+        // hotspot setup: conntrack restores the client address on the reply path.
+        append("    iptables -t nat -N TSUKIMI_HOTSPOT_NAT 2>/dev/null || true\n")
+        append("    iptables -t nat -C POSTROUTING -j TSUKIMI_HOTSPOT_NAT 2>/dev/null || iptables -t nat -I POSTROUTING 1 -j TSUKIMI_HOTSPOT_NAT 2>/dev/null || true\n")
+        append("    for s in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16; do iptables -t nat -A TSUKIMI_HOTSPOT_NAT -s \"\$s\" -o \"\$TUN4\" -j MASQUERADE 2>/dev/null || true; done\n")
+        append("  fi\n")
+        append("  if [ -n \"\$TUN6\" ]; then\n")
+        append("    ip -6 route replace default dev \"\$TUN6\" table $HOTSPOT_ROUTE_TABLE 2>/dev/null || true\n")
+        append("    echo 1 > /proc/sys/net/ipv6/conf/all/forwarding 2>/dev/null || true\n")
+        append("  fi\n")
         // Tethering firewall only whitelists the physical upstream; allow our tun forwarding path.
         append("  iptables -N TSUKIMI_HOTSPOT 2>/dev/null || true\n")
         append("  ip6tables -N TSUKIMI_HOTSPOT 2>/dev/null || true\n")

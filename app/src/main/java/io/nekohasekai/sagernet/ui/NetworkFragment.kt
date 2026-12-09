@@ -14,8 +14,6 @@ import io.nekohasekai.sagernet.ktx.readableMessage
 import io.nekohasekai.sagernet.ktx.runOnLifecycleDispatcher
 import io.nekohasekai.sagernet.utils.IpRegion
 import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
 
 class NetworkFragment : NamedFragment(R.layout.layout_network) {
 
@@ -72,29 +70,12 @@ class NetworkFragment : NamedFragment(R.layout.layout_network) {
         val url = IpRegion.urlFor(id, DataStore.ipRegionCustomUrl)
             ?: throw IOException(getString(R.string.ip_region_custom_url_empty))
 
-        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = TIMEOUT
-            readTimeout = TIMEOUT
-            instanceFollowRedirects = true
-            useCaches = false
-            setRequestProperty("Accept", "application/json")
-            setRequestProperty("User-Agent", "TsukimiBox")
-        }
-        try {
-            val code = connection.responseCode
-            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
-            val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
-            if (code !in 200..299) throw IOException("HTTP $code")
-
-            val info = IpRegion.parse(id, body)
-            return getString(
-                R.string.ip_region_result,
-                info.ip,
-                info.country.ifBlank { getString(R.string.ip_region_unknown) },
-            )
-        } finally {
-            connection.disconnect()
-        }
+        val info = IpRegion.fetch(url, id, TIMEOUT)
+        return getString(
+            R.string.ip_region_result,
+            info.ip,
+            info.country.ifBlank { getString(R.string.ip_region_unknown) },
+        )
     }
 
     companion object {

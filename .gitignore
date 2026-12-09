@@ -34,3 +34,6 @@ keystore_backup/
 
 # AI assistant scratch
 /.aistudio/
+
+# Local release staging
+upload/

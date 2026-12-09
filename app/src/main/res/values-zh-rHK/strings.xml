@@ -588,6 +588,7 @@
     <string name="connection_test_concurrent_summary">同時測試的節點數量；越大總耗時越短，但並發測試可能互相影響延遲</string>
     <string name="connection_test_timeout_setting_summary">單個節點等待回應的最長時間（毫秒）</string>
     <string name="connection_test_latency">延遲 %dms</string>
+    <string name="connection_test_latency_ip">延遲 %1$dms\n%2$s · %3$s</string>
         <string name="cag_appearance">外觀與主題</string>
     <string name="tv_interface_scale">介面縮放</string>
     <string name="tv_interface_scale_summary">螢幕較遠時放大介面</string>

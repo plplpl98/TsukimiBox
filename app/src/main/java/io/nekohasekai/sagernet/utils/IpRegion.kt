@@ -3,6 +3,8 @@ package io.nekohasekai.sagernet.utils
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
 import java.util.Locale
 
 /**
@@ -32,6 +34,30 @@ object IpRegion {
     fun urlFor(id: String, customUrl: String): String? = when (id) {
         CUSTOM_ID -> customUrl.trim().takeIf { it.isNotEmpty() }
         else -> (providers.firstOrNull { it.id == id } ?: providers.first()).url
+    }
+
+    /**
+     * Blocking lookup; call it off the main thread. Shares one implementation between the
+     * tools screen and the stats bar so both report the same endpoint and fields.
+     */
+    fun fetch(url: String, id: String, timeoutMs: Int = 8000): Info {
+        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = timeoutMs
+            readTimeout = timeoutMs
+            instanceFollowRedirects = true
+            useCaches = false
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("User-Agent", "TsukimiBox")
+        }
+        try {
+            val code = connection.responseCode
+            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+            val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            if (code !in 200..299) throw IOException("HTTP $code")
+            return parse(id, body)
+        } finally {
+            connection.disconnect()
+        }
     }
 
     /**
