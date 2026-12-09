@@ -13,14 +13,13 @@
 - **延迟测试**：基于 sing-box RTT，只测首字节往返时间；可调并发数与单节点超时。
 - **流量监控**：按应用、按周期统计并本地持久化，无需 Clash 面板。
 - **Android TV**：遥控器 D-pad 焦点导航、TV banner 与 leanback 入口。
-- **Material 3**：完整设计令牌、21 套 HCT 色调主题、日夜模式、动态取色与可选液态玻璃外观。
+- **Material 3**：完整设计令牌、21 套 HCT 色调主题、日夜模式与动态取色。
 
 ## 界面与主题
 
 - UI 按 Material 3 规范实现（View / XML），色彩值由官方 `@material/material-color-utilities` 的 HCT 色调生成，产物提交在 `app/src/main/res/values/colors_m3.xml`（深色在 `values-night/`），构建时不需要 Node。
 - 主题、组件样式与动效位于 `app/src/main/res/values/themes.xml`、`res/anim/`、`res/interpolator/`。
 - 设置页分类可折叠；外观相关选项集中在「外观与主题」。
-- 液态玻璃为可选开关：半透明磨砂表面、主题渐变与高光描边；Android 12+ 对话框支持系统背景模糊。
 - Material 3 合规性基线见 [docs/MD3_AUDIT.md](docs/MD3_AUDIT.md)。
 
 ## 网络与代理
