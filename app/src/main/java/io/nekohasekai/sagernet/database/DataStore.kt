@@ -98,7 +98,12 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     var isExpert by configurationStore.boolean(Key.APP_EXPERT)
     var appTheme by configurationStore.int(Key.APP_THEME)
     var dynamicColor by configurationStore.boolean(Key.DYNAMIC_COLOR)
-    var liquidGlass by configurationStore.boolean(Key.LIQUID_GLASS)
+
+    /**
+     * Interface scale index on TV, 0-4 (85% to 150%). Defaults to "comfortable" because the
+     * density a TV panel reports assumes a viewing distance the user is not actually at.
+     */
+    var tvInterfaceScale by configurationStore.stringToInt(Key.TV_INTERFACE_SCALE) { 2 }
     var appLanguage by configurationStore.string(Key.APP_LANGUAGE) { "" }
     var nightTheme by configurationStore.stringToInt(Key.NIGHT_THEME)
     var serviceMode by configurationStore.string(Key.SERVICE_MODE) { Key.MODE_VPN }
@@ -175,8 +180,15 @@ object DataStore : OnPreferenceDataStoreChangeListener {
 
     val persistAcrossReboot by configurationStore.boolean(Key.PERSIST_ACROSS_REBOOT) { false }
 
+    /** Mutable counterpart of [persistAcrossReboot]; the `val` above only exposes the getter. */
+    var persistAcrossRebootValue
+        get() = persistAcrossReboot
+        set(value) = configurationStore.putBoolean(Key.PERSIST_ACROSS_REBOOT, value)
+
     var appendHttpProxy by configurationStore.boolean(Key.APPEND_HTTP_PROXY)
     var connectionTestURL by configurationStore.string(Key.CONNECTION_TEST_URL) { CONNECTION_TEST_URL }
+    var ipRegionApi by configurationStore.string(Key.IP_REGION_API) { "ipwho_is" }
+    var ipRegionCustomUrl by configurationStore.string(Key.IP_REGION_CUSTOM_URL) { "" }
     var connectionTestConcurrent by configurationStore.stringToInt("connectionTestConcurrent") { 5 }
     var connectionTestTimeout by configurationStore.stringToInt(Key.CONNECTION_TEST_TIMEOUT) { 3000 }
     var alwaysShowAddress by configurationStore.boolean(Key.ALWAYS_SHOW_ADDRESS)

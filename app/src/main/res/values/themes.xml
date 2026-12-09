@@ -845,31 +845,6 @@
         <item name="strokeColor">?attr/colorOutlineVariant</item>
     </style>
 
-    <!-- Liquid glass: translucent surfaces over a soft theme gradient. -->
-    <style name="Widget.SagerNet.Card.Glass" parent="Widget.SagerNet.Card">
-        <item name="cardBackgroundColor">@color/glass_card</item>
-        <item name="strokeWidth">1dp</item>
-        <item name="strokeColor">@color/glass_stroke</item>
-    </style>
-
-    <style name="ThemeOverlay.SagerNet.LiquidGlass.Base" parent="">
-        <item name="colorSurface">@color/glass_surface</item>
-        <item name="colorSurfaceContainerLowest">@color/glass_surface_container_lowest</item>
-        <item name="colorSurfaceContainerLow">@color/glass_surface_container_low</item>
-        <item name="colorSurfaceContainer">@color/glass_surface_container</item>
-        <item name="colorSurfaceContainerHigh">@color/glass_surface_container_high</item>
-        <item name="colorSurfaceContainerHighest">@color/glass_surface_container_highest</item>
-        <item name="colorOutline">@color/glass_outline</item>
-        <item name="colorOutlineVariant">@color/glass_outline_variant</item>
-        <item name="android:colorBackground">@android:color/transparent</item>
-        <item name="android:windowBackground">@drawable/bg_liquid_glass</item>
-        <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="materialCardViewStyle">@style/Widget.SagerNet.Card.Glass</item>
-    </style>
-
-    <style name="ThemeOverlay.SagerNet.LiquidGlass" parent="ThemeOverlay.SagerNet.LiquidGlass.Base" />
-
     <style name="Widget.SagerNet.Card.Outlined" parent="Widget.Material3.CardView.Outlined">
         <item name="shapeAppearance">@style/ShapeAppearance.Material3.Corner.Medium</item>
         <item name="cardElevation">0dp</item>

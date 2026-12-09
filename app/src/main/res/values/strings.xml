@@ -13,6 +13,28 @@
     <string name="menu_group">Group</string>
     <string name="menu_about">About</string>
     <string name="theme">Theme</string>
+    <!-- Colour names for the theme swatch row; index maps to R.array.material_colors + 1. -->
+    <string name="theme_red">Red</string>
+    <string name="theme_pink_ssr">Pink SSR</string>
+    <string name="theme_pink">Pink</string>
+    <string name="theme_purple">Purple</string>
+    <string name="theme_deep_purple">Deep purple</string>
+    <string name="theme_indigo">Indigo</string>
+    <string name="theme_blue">Blue</string>
+    <string name="theme_light_blue">Light blue</string>
+    <string name="theme_cyan">Cyan</string>
+    <string name="theme_teal">Teal</string>
+    <string name="theme_green">Green</string>
+    <string name="theme_light_green">Light green</string>
+    <string name="theme_lime">Lime</string>
+    <string name="theme_yellow">Yellow</string>
+    <string name="theme_amber">Amber</string>
+    <string name="theme_orange">Orange</string>
+    <string name="theme_deep_orange">Deep orange</string>
+    <string name="theme_brown">Brown</string>
+    <string name="theme_grey">Grey</string>
+    <string name="theme_blue_grey">Blue grey</string>
+    <string name="theme_black">Black</string>
     <string name="document">Document</string>
     <string name="group_default">Ungrouped</string>
     <string name="quick_toggle">Toggle</string>
@@ -137,8 +159,17 @@
     <string name="dns_policy_clear">Clear all</string>
     <string name="dns_policy_clear_message">Delete all %1$d policies?</string>
     <string name="cag_appearance">Appearance &amp; theme</string>
-    <string name="liquid_glass">Liquid glass</string>
-    <string name="liquid_glass_summary">Translucent frosted surfaces over a soft theme gradient; Android 12+ also blurs behind dialogs</string>
+    <!-- Interface scale, tuned for a TV panel watched from a distance. -->
+    <string name="tv_interface_scale">Interface scale</string>
+    <string name="tv_interface_scale_summary">Enlarge the interface when the panel is far away</string>
+    <string name="interface_scale">%1$s%%</string>
+    <string name="settings_no_match">No settings to show</string>
+    <string name="log_buffer_size">Log buffer size (KB)</string>
+    <string name="scale_compact">Compact (85%)</string>
+    <string name="scale_default">Default (100%)</string>
+    <string name="scale_comfortable">Comfortable (115%)</string>
+    <string name="scale_large">Large (130%)</string>
+    <string name="scale_largest">Largest (150%)</string>
     <string name="dns_scheme">Built-in DNS scheme</string>
     <string name="dns_scheme_summary">Clash Meta style presets for upstream DNS, Fake-IP and hosts</string>
     <string name="dns_scheme_current">%1$s · %2$s</string>
@@ -560,6 +591,21 @@
     <string name="stun_test">NAT behaviour discovery</string>
     <string name="stun_test_summary">Determine the client\'s NAT mapping behaviour and the NAT
         filtering behaviour defined in RFC 3478 using STUN.</string>
+    <string name="ip_region">IP region detection</string>
+    <string name="ip_region_summary">Look up the public IP address and its country through the
+        current connection. Reflects the exit node when the VPN is running.</string>
+    <string name="ip_region_checking">Detecting…</string>
+    <string name="ip_region_result">IP: %1$s\nCountry/Region: %2$s</string>
+    <string name="ip_region_unknown">Unknown</string>
+    <string name="ip_region_failed">Detection failed: %s</string>
+    <string name="ip_region_api">IP region API</string>
+    <string name="ip_region_api_summary">Service used by IP region detection. All built-in
+        providers are free, key-less and HTTPS.</string>
+    <string name="ip_region_api_custom">Custom</string>
+    <string name="ip_region_custom_url">Custom API URL</string>
+    <string name="ip_region_custom_url_summary">Used only when the API above is set to Custom.
+        Must be an HTTPS URL returning JSON with an IP field and a country field.</string>
+    <string name="ip_region_custom_url_empty">Not set</string>
     <string name="start">Start</string>
     <string name="stun_attest_loading">This may take a few minutes…</string>
     <string name="nat_stun_server_hint">Stun server</string>

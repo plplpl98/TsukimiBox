@@ -1,313 +1,184 @@
 package io.nekohasekai.sagernet.ui
 
-import android.content.Intent
-import android.os.Build
+import android.content.Context
 import android.os.Bundle
 import android.view.View
-import android.view.inputmethod.EditorInfo
-import android.widget.EditText
-import androidx.appcompat.app.AppCompatDelegate
-import androidx.core.app.ActivityCompat
-import androidx.core.os.LocaleListCompat
+import androidx.core.content.edit
 import androidx.core.view.ViewCompat
-import androidx.preference.*
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import io.nekohasekai.sagernet.Key
+import androidx.core.view.updatePadding
+import androidx.fragment.app.Fragment
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.SagerNet
-import io.nekohasekai.sagernet.database.DataStore
-import io.nekohasekai.sagernet.database.preference.EditTextPreferenceModifiers
-import io.nekohasekai.sagernet.fmt.DnsOverride
-import io.nekohasekai.sagernet.fmt.DnsPolicy
-import io.nekohasekai.sagernet.fmt.DnsPreset
-import io.nekohasekai.sagernet.ktx.*
-import io.nekohasekai.sagernet.utils.Theme
+import io.nekohasekai.sagernet.ui.settings.SettingsAdapter
+import io.nekohasekai.sagernet.ui.settings.SettingsCatalog
+import io.nekohasekai.sagernet.ui.settings.SettingsController
+import io.nekohasekai.sagernet.ui.settings.SettingsItem
+import io.nekohasekai.sagernet.ui.settings.SettingsRow
+import io.nekohasekai.sagernet.ui.settings.SettingsSection
+import io.nekohasekai.sagernet.ui.tv.TvFocusFrameDecoration
 import io.nekohasekai.sagernet.widget.ListListener
-import moe.matsuri.nb4a.ui.*
 
-class SettingsPreferenceFragment : TvPreferenceFragmentCompat() {
+/**
+ * The settings screen.
+ *
+ * This used to be a `PreferenceFragmentCompat` over a 315-line preference XML plus a 300-line
+ * `onCreatePreferences`. It is now a plain list, because the preference hierarchy imposed two
+ * limits this screen could not live with: every row had to be a `Preference` subclass (so a
+ * switch could not share a row with an inline chooser), and grouping was a fiction maintained
+ * by an item decoration guessing at adapter positions.
+ *
+ * The screen is now three collaborating pieces, each replaceable on its own:
+ * - [SettingsCatalog] decides what exists and what each row says,
+ * - [SettingsController] decides what a change means,
+ * - [SettingsAdapter] decides how a row looks.
+ *
+ * Collapsed sections are remembered in `SharedPreferences`, matching the previous behaviour.
+ */
+class SettingsPreferenceFragment :
+    Fragment(R.layout.fragment_settings_list),
+    SettingsAdapter.Listener,
+    SettingsController.Host {
 
-    private lateinit var isProxyApps: SwitchPreference
+    private lateinit var list: RecyclerView
+    private lateinit var adapter: SettingsAdapter
+    private lateinit var controller: SettingsController
+    private lateinit var catalog: SettingsCatalog
 
-    private lateinit var globalCustomConfig: EditConfigPreference
-
+    /** Rows currently on screen, before collapse filtering. */
+    private var sections: List<SettingsSection> = emptyList()
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        listView.layoutManager = FixedLinearLayoutManager(listView)
-        listView.clipToPadding = false
-        ViewCompat.setOnApplyWindowInsetsListener(listView, ListListener)
-    }
+        controller = SettingsController(this)
+        catalog = SettingsCatalog(requireContext())
+        adapter = SettingsAdapter(this)
 
-    private fun updateOverrideHostsSummary(preference: Preference) {
-        val count = DnsOverride.parse(DataStore.dnsOverride).entries.size
-        preference.summary = if (count == 0) {
-            getString(R.string.override_hosts_empty)
-        } else {
-            getString(R.string.override_hosts_summary, count)
-        }
-    }
+        list = view.findViewById(R.id.settings_list)
+        list.layoutManager = LinearLayoutManager(requireContext())
+        list.adapter = adapter
+        // Rows have varying heights (a row with inline chips is taller), so the list cannot
+        // assume a fixed size; letting RecyclerView know still avoids a full layout pass.
+        list.setHasFixedSize(false)
+        list.itemAnimator = null
 
-    private fun updateOverrideDnsPolicySummary(preference: Preference) {
-        val count = DnsPolicy.parse(DataStore.dnsPolicy).entries.size
-        preference.summary = if (count == 0) {
-            getString(R.string.override_dns_policy_empty)
-        } else {
-            getString(R.string.override_dns_policy_summary, count)
-        }
-    }
-
-    private fun updateOverrideListenSummary(preference: Preference) {
-        preference.summary = if (DataStore.allowAccess) {
-            getString(R.string.override_listen_summary_lan, DataStore.mixedPort)
-        } else {
-            getString(R.string.override_listen_summary, DataStore.mixedPort)
-        }
-    }
-
-    private fun dnsPresetLabel(id: String): String = getString(
-        when (id) {
-            DnsPreset.ANTI_POLLUTION -> R.string.dns_preset_anti_pollution
-            DnsPreset.FAKE_IP -> R.string.dns_preset_fake_ip
-            DnsPreset.DIRECT_ONLY -> R.string.dns_preset_direct_only
-            DnsPreset.CUSTOM -> R.string.dns_preset_custom
-            else -> R.string.dns_preset_default
-        }
-    )
-
-    private fun updateOverrideDnsSummary(preference: Preference) {
-        preference.summary = getString(
-            R.string.override_dns_summary,
-            dnsPresetLabel(DataStore.dnsPreset)
+        list.updatePadding(
+            top = list.paddingTop,
+            bottom = resources.getDimensionPixelSize(R.dimen.main_list_padding_bottom)
         )
-    }
+        ViewCompat.setOnApplyWindowInsetsListener(list, ListListener)
 
-    private val reloadListener = Preference.OnPreferenceChangeListener { _, _ ->
-        needReload()
-        true
-    }
-
-    override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
-        preferenceManager.preferenceDataStore = DataStore.configurationStore
-        DataStore.initGlobal()
-        addPreferencesFromResource(R.xml.global_preferences)
-
-        val root = preferenceScreen
-        for (i in 0 until root.preferenceCount) {
-            (root.getPreference(i) as? CollapsiblePreferenceCategory)?.applyInitialState()
+        if (SagerNet.isTv) {
+            // Match the row corner radius, otherwise the focus frame cuts across the rounded
+            // corner of the row it is highlighting.
+            val radiusDp = resources.getDimension(R.dimen.settings_corner_radius) /
+                    resources.displayMetrics.density
+            list.addItemDecoration(TvFocusFrameDecoration(requireContext(), radiusDp))
+            list.viewTreeObserver.addOnGlobalFocusChangeListener { _, _ -> list.invalidate() }
         }
 
-        val appLanguage = findPreference<SimpleMenuPreference>(Key.APP_LANGUAGE)
-        if (appLanguage != null) {
-            appLanguage.value = DataStore.appLanguage
-            appLanguage.setOnPreferenceChangeListener { _, newValue ->
-                val lang = newValue as String
-                DataStore.appLanguage = lang
-                val localeList = if (lang.isEmpty()) {
-                    LocaleListCompat.getEmptyLocaleList()
-                } else {
-                    LocaleListCompat.forLanguageTags(lang)
-                }
-                AppCompatDelegate.setApplicationLocales(localeList)
-                true
-            }
-        }
-
-        val appTheme = findPreference<ColorPickerPreference>(Key.APP_THEME)!!
-        appTheme.setOnPreferenceChangeListener { _, newTheme ->
-            if (DataStore.serviceState.started) {
-                SagerNet.reloadService()
-            }
-            val theme = Theme.getTheme(newTheme as Int)
-            app.setTheme(theme)
-            requireActivity().apply {
-                setTheme(theme)
-                ActivityCompat.recreate(this)
-            }
-            true
-        }
-
-        val nightTheme = findPreference<SimpleMenuPreference>(Key.NIGHT_THEME)!!
-        nightTheme.setOnPreferenceChangeListener { _, newTheme ->
-            Theme.currentNightMode = (newTheme as String).toInt()
-            Theme.applyNightTheme()
-            true
-        }
-        val dynamicColor = findPreference<SwitchPreference>(Key.DYNAMIC_COLOR)
-        dynamicColor?.setOnPreferenceChangeListener { _, newValue ->
-            DataStore.dynamicColor = newValue as Boolean
-            requireActivity().recreate()
-            true
-        }
-        val liquidGlass = findPreference<SwitchPreference>(Key.LIQUID_GLASS)
-        liquidGlass?.setOnPreferenceChangeListener { _, newValue ->
-            DataStore.liquidGlass = newValue as Boolean
-            requireActivity().recreate()
-            true
-        }
-        val mixedPort = findPreference<EditTextPreference>(Key.MIXED_PORT)!!
-        val serviceMode = findPreference<Preference>(Key.SERVICE_MODE)!!
-        val allowAccess = findPreference<Preference>(Key.ALLOW_ACCESS)!!
-        val appendHttpProxy = findPreference<SwitchPreference>(Key.APPEND_HTTP_PROXY)!!
-
-        val showDirectSpeed = findPreference<SwitchPreference>(Key.SHOW_DIRECT_SPEED)!!
-        val ipv6Mode = findPreference<Preference>(Key.IPV6_MODE)!!
-        val trafficSniffing = findPreference<Preference>(Key.TRAFFIC_SNIFFING)!!
-
-        val bypassLan = findPreference<SwitchPreference>(Key.BYPASS_LAN)!!
-        val bypassLanInCore = findPreference<SwitchPreference>(Key.BYPASS_LAN_IN_CORE)!!
-        val rootTrafficTakeover = findPreference<SwitchPreference>(Key.ROOT_TRAFFIC_TAKEOVER)
-        val shareVpnHotspot = findPreference<SwitchPreference>(Key.SHARE_VPN_HOTSPOT)
-
-        val overrideHosts = findPreference<Preference>(Key.OVERRIDE_HOSTS)
-        overrideHosts?.setOnPreferenceClickListener {
-            startActivity(Intent(requireContext(), DnsOverrideActivity::class.java))
-            true
-        }
-        overrideHosts?.let { updateOverrideHostsSummary(it) }
-        val overrideDns = findPreference<Preference>(Key.OVERRIDE_DNS)
-        overrideDns?.setOnPreferenceClickListener {
-            startActivity(Intent(requireContext(), DnsSettingsActivity::class.java))
-            true
-        }
-        overrideDns?.let { updateOverrideDnsSummary(it) }
-        val overrideDnsPolicy = findPreference<Preference>(Key.OVERRIDE_DNS_POLICY)
-        overrideDnsPolicy?.setOnPreferenceClickListener {
-            startActivity(Intent(requireContext(), DnsPolicyActivity::class.java))
-            true
-        }
-        overrideDnsPolicy?.let { updateOverrideDnsPolicySummary(it) }
-        val overrideRules = findPreference<Preference>(Key.OVERRIDE_RULES)
-        overrideRules?.setOnPreferenceClickListener {
-            (requireActivity() as? MainActivity)?.displayFragmentWithId(R.id.nav_route)
-            true
-        }
-        findPreference<Preference>(Key.OVERRIDE_LISTEN)?.let { updateOverrideListenSummary(it) }
-        findPreference<Preference>(Key.OVERRIDE_SYSTEM_DNS)?.let {
-            it.summary = getString(R.string.override_system_dns_summary)
-        }
-
-        val logLevel = findPreference<LongClickListPreference>(Key.LOG_LEVEL)!!
-        val mtu = findPreference<MTUPreference>(Key.MTU)!!
-        globalCustomConfig = findPreference(Key.GLOBAL_CUSTOM_CONFIG)!!
-        globalCustomConfig.useConfigStore(Key.GLOBAL_CUSTOM_CONFIG)
-
-        logLevel.dialogLayoutResource = R.layout.layout_loglevel_help
-        logLevel.setOnPreferenceChangeListener { _, _ ->
-            needRestart()
-            true
-        }
-        logLevel.setOnLongClickListener {
-            if (context == null) return@setOnLongClickListener true
-
-            val view = EditText(context).apply {
-                inputType = EditorInfo.TYPE_CLASS_NUMBER
-                var size = DataStore.logBufSize
-                if (size == 0) size = 50
-                setText(size.toString())
-            }
-
-            MaterialAlertDialogBuilder(requireContext()).setTitle("Log buffer size (kb)")
-                .setView(view)
-                .setPositiveButton(android.R.string.ok) { _, _ ->
-                    DataStore.logBufSize = view.text.toString().toInt()
-                    if (DataStore.logBufSize <= 0) DataStore.logBufSize = 50
-                    needRestart()
-                }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
-            true
-        }
-
-        mixedPort.setOnBindEditTextListener(EditTextPreferenceModifiers.Port)
-
-        val metedNetwork = findPreference<Preference>(Key.METERED_NETWORK)!!
-        if (Build.VERSION.SDK_INT < 28) {
-            metedNetwork.remove()
-        }
-        isProxyApps = findPreference(Key.PROXY_APPS)!!
-        isProxyApps.setOnPreferenceChangeListener { _, newValue ->
-            startActivity(Intent(activity, AppManagerActivity::class.java))
-            if (newValue as Boolean) DataStore.dirty = true
-            newValue
-        }
-
-        val profileTrafficStatistics =
-            findPreference<SwitchPreference>(Key.PROFILE_TRAFFIC_STATISTICS)!!
-        val speedInterval = findPreference<SimpleMenuPreference>(Key.SPEED_INTERVAL)!!
-        profileTrafficStatistics.isEnabled = speedInterval.value.toString() != "0"
-        speedInterval.setOnPreferenceChangeListener { _, newValue ->
-            profileTrafficStatistics.isEnabled = newValue.toString() != "0"
-            needReload()
-            true
-        }
-
-        val tunImplementation = findPreference<SimpleMenuPreference>(Key.TUN_IMPLEMENTATION)!!
-        val resolveDestination = findPreference<SwitchPreference>(Key.RESOLVE_DESTINATION)!!
-        val acquireWakeLock = findPreference<SwitchPreference>(Key.ACQUIRE_WAKE_LOCK)!!
-        val enableClashAPI = findPreference<SwitchPreference>(Key.ENABLE_CLASH_API)!!
-
-        fun updateModeDependentPreferences(mode: String) {
-            rootTrafficTakeover?.isEnabled = mode == Key.MODE_VPN || mode == Key.MODE_ROOT
-            rootTrafficTakeover?.summary = requireContext().getString(
-                if (mode == Key.MODE_ROOT) {
-                    R.string.root_traffic_takeover_summary_root
-                } else {
-                    R.string.root_traffic_takeover_summary
-                }
-            )
-            shareVpnHotspot?.isEnabled = mode == Key.MODE_VPN || mode == Key.MODE_ROOT
-            appendHttpProxy.isEnabled = mode == Key.MODE_VPN
-            // TUN implementation is selectable again (upstream behaviour); changing it reloads the service.
-            tunImplementation.isEnabled = true
-        }
-        updateModeDependentPreferences(DataStore.serviceMode)
-
-        serviceMode.setOnPreferenceChangeListener { _, newValue ->
-            if (DataStore.serviceState.started) SagerNet.stopService()
-            updateModeDependentPreferences(newValue as String)
-            true
-        }
-
-        enableClashAPI.setOnPreferenceChangeListener { _, newValue ->
-            (activity as MainActivity?)?.refreshNavMenu(newValue as Boolean)
-            needReload()
-            true
-        }
-
-        mixedPort.onPreferenceChangeListener = reloadListener
-        appendHttpProxy.onPreferenceChangeListener = reloadListener
-        showDirectSpeed.onPreferenceChangeListener = reloadListener
-        trafficSniffing.onPreferenceChangeListener = reloadListener
-        bypassLan.onPreferenceChangeListener = reloadListener
-        bypassLanInCore.onPreferenceChangeListener = reloadListener
-        rootTrafficTakeover?.onPreferenceChangeListener = reloadListener
-        shareVpnHotspot?.onPreferenceChangeListener = reloadListener
-        mtu.onPreferenceChangeListener = reloadListener
-
-        ipv6Mode.onPreferenceChangeListener = reloadListener
-        allowAccess.onPreferenceChangeListener = reloadListener
-
-        resolveDestination.onPreferenceChangeListener = reloadListener
-        tunImplementation.onPreferenceChangeListener = reloadListener
-        acquireWakeLock.onPreferenceChangeListener = reloadListener
-        globalCustomConfig.onPreferenceChangeListener = reloadListener
+        reload()
     }
 
     override fun onResume() {
         super.onResume()
-
-        if (::isProxyApps.isInitialized) {
-            isProxyApps.isChecked = DataStore.proxyApps
-        }
-        if (::globalCustomConfig.isInitialized) {
-            globalCustomConfig.notifyChanged()
-        }
-        findPreference<Preference>(Key.OVERRIDE_HOSTS)?.let { updateOverrideHostsSummary(it) }
-        findPreference<Preference>(Key.OVERRIDE_DNS)?.let { updateOverrideDnsSummary(it) }
-        findPreference<Preference>(Key.OVERRIDE_DNS_POLICY)?.let { updateOverrideDnsPolicySummary(it) }
-        findPreference<Preference>(Key.OVERRIDE_LISTEN)?.let { updateOverrideListenSummary(it) }
+        // Another screen may have changed a value this list displays (the mixed port, the DNS
+        // rule counts, the theme). Rebuilding on resume is cheaper and far less error-prone
+        // than observing nine different stores.
+        if (::adapter.isInitialized) reload()
     }
 
+    private fun reload() {
+        sections = catalog.sections()
+        val rows = flatten()
+        adapter.submitList(rows)
+        // ListAdapter applies its diff asynchronously, so adapter.itemCount is still the
+        // *old* count here and would keep the empty label visible forever on first load.
+        // The rows we just submitted are the source of truth.
+        val empty = view?.findViewById<View>(R.id.settings_empty)
+        empty?.visibility = if (rows.isEmpty()) View.VISIBLE else View.GONE
+    }
+
+    /**
+     * Flatten sections into rows, dropping the children of collapsed sections.
+     *
+     * Corner rounding is computed here rather than in the adapter because only this method
+     * knows which rows survive the collapse, so it is the only place that can tell whether a
+     * row is the first or last of its group.
+     */
+    private fun flatten(): List<SettingsRow> {
+        val rows = ArrayList<SettingsRow>()
+        val collapsedStore = requireContext()
+            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+        for (section in sections) {
+            val collapsed = section.collapsible &&
+                    collapsedStore.getBoolean(collapseKey(section), section.collapsedByDefault)
+            rows.add(SettingsRow.Header(section, collapsed))
+            if (collapsed) continue
+
+            // All items are SettingsItem; the filter only keeps the readable intent.
+            val visible = section.items
+            visible.forEachIndexed { index, item ->
+                rows.add(
+                    SettingsRow.Content(
+                        item = item,
+                        sectionKey = section.key,
+                        isFirst = index == 0,
+                        isLast = index == visible.lastIndex,
+                    )
+                )
+            }
+        }
+        return rows
+    }
+
+    private fun collapseKey(section: SettingsSection) = "collapsed_${section.key}"
+
+    // ---------------------------------------------------------------- adapter callbacks
+
+    override fun onSectionToggled(section: SettingsSection) {
+        val store = requireContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val key = collapseKey(section)
+        val collapsed = !store.getBoolean(key, section.collapsedByDefault)
+        // The KTX `edit` extension commits asynchronously and cannot leak an uncommitted
+        // editor. The receiver is the Editor, so there is no `it`.
+        store.edit { putBoolean(key, collapsed) }
+        reload()
+    }
+
+    override fun onItemActivated(item: SettingsItem) = controller.activate(item)
+
+    override fun onToggleChanged(item: SettingsItem.Toggle, checked: Boolean) =
+        controller.toggle(item, checked)
+
+    override fun onChoiceSelected(item: SettingsItem.Choice, index: Int) =
+        controller.selectChoice(item, index)
+
+    override fun onSwatchSelected(item: SettingsItem.Swatch, index: Int) =
+        controller.selectSwatch(item, index)
+
+    // ---------------------------------------------------------------- host callbacks
+
+    override fun refreshSettings() {
+        if (::adapter.isInitialized) reload()
+    }
+
+    /** D-pad entry point, called by the hosting activity when the window gains focus. */
+    fun focusPreferenceList(): Boolean {
+        if (!::list.isInitialized) return false
+        for (i in 0 until list.childCount) {
+            val row = list.getChildAt(i)
+            // Section headers are focusable only when collapsible, so this naturally lands on
+            // the first interactive control instead of a decorative title.
+            if (row.isFocusable && row.requestFocus()) return true
+        }
+        return list.requestFocus()
+    }
+
+    companion object {
+        private const val PREFS_NAME = "collapsible_preferences"
+    }
 }

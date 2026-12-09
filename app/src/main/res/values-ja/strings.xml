@@ -574,8 +574,15 @@
     <string name="connection_test_timeout_setting_summary">1 ノードあたりの最大待機時間（ミリ秒）</string>
     <string name="connection_test_latency">レイテンシ %dms</string>
         <string name="cag_appearance">外観とテーマ</string>
-    <string name="liquid_glass">リキッドグラス</string>
-    <string name="liquid_glass_summary">半透明のすりガラス風カードとテーマグラデーション。Android 12+ ではダイアログ背後もぼかします</string>
+    <string name="tv_interface_scale">インターフェースの拡大率</string>
+    <string name="tv_interface_scale_summary">画面が遠いときにインターフェースを拡大します</string>
+    <string name="settings_no_match">表示できる設定がありません</string>
+    <string name="log_buffer_size">ログバッファサイズ（KB）</string>
+    <string name="scale_compact">コンパクト（85%）</string>
+    <string name="scale_default">標準（100%）</string>
+    <string name="scale_comfortable">快適（115%）</string>
+    <string name="scale_large">大（130%）</string>
+    <string name="scale_largest">最大（150%）</string>
     <string name="dns_scheme">内蔵 DNS スキーム</string>
     <string name="dns_scheme_summary">Clash Meta 風の上流 DNS、Fake-IP、hosts プリセット</string>
     <string name="dns_scheme_current">%1$s · %2$s</string>

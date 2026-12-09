@@ -589,8 +589,15 @@
     <string name="connection_test_timeout_setting_summary">單個節點等待回應的最長時間（毫秒）</string>
     <string name="connection_test_latency">延遲 %dms</string>
         <string name="cag_appearance">外觀與主題</string>
-    <string name="liquid_glass">液態玻璃</string>
-    <string name="liquid_glass_summary">半透明磨砂卡片與柔和主題漸變；Android 12+ 對話框帶背景模糊</string>
+    <string name="tv_interface_scale">介面縮放</string>
+    <string name="tv_interface_scale_summary">螢幕較遠時放大介面</string>
+    <string name="settings_no_match">沒有可顯示的設定</string>
+    <string name="log_buffer_size">日誌緩衝區大小（KB）</string>
+    <string name="scale_compact">緊湊（85%）</string>
+    <string name="scale_default">預設（100%）</string>
+    <string name="scale_comfortable">舒適（115%）</string>
+    <string name="scale_large">大（130%）</string>
+    <string name="scale_largest">最大（150%）</string>
     <string name="dns_scheme">內建 DNS 方案</string>
     <string name="dns_scheme_summary">類似 Clash Meta 的上游 DNS、Fake-IP 與 hosts 預設</string>
     <string name="dns_scheme_current">%1$s · %2$s</string>

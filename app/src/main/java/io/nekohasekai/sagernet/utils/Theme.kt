@@ -41,12 +41,6 @@ object Theme {
         context.setTheme(getDialogTheme())
     }
 
-    fun applyGlass(context: Context) {
-        if (DataStore.liquidGlass) {
-            context.theme.applyStyle(R.style.ThemeOverlay_SagerNet_LiquidGlass, true)
-        }
-    }
-
     fun getTheme(): Int {
         return getTheme(DataStore.appTheme)
     }

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Collapsible section header. A soft Material capsule so the header reads as a control
+     and shares the surface family of the rows underneath. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <corners android:radius="18dp" />
+    <solid android:color="?attr/colorSurfaceContainerHigh" />
+</shape>

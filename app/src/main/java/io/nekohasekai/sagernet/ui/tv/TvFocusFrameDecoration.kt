@@ -13,8 +13,15 @@ import io.nekohasekai.sagernet.R
  * Draws the shared D-pad focus frame (res/color/tv_focus_fill + tv_focus_stroke) around the row
  * that currently owns focus. Used on preference screens, whose rows carry no card stroke of their
  * own and whose default focus highlight is invisible on many TV panels.
+ *
+ * [radiusDp] must match the corner radius of whatever the row draws itself. A grouped row is
+ * rounded at 20dp, so the default 4dp frame would cut across the rounded corner and leave the
+ * focus indicator looking misaligned on exactly the rows it is meant to highlight.
  */
-class TvFocusFrameDecoration(context: Context, radiusDp: Float = 4f) : RecyclerView.ItemDecoration() {
+class TvFocusFrameDecoration(
+    context: Context,
+    radiusDp: Float = 4f,
+) : RecyclerView.ItemDecoration() {
 
     private val density = context.resources.displayMetrics.density
     private val radius = radiusDp * density

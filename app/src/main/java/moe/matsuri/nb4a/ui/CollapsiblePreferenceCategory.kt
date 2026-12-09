@@ -6,6 +6,7 @@ import android.widget.ImageView
 import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceManager
 import androidx.preference.PreferenceViewHolder
+import androidx.recyclerview.widget.RecyclerView
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.SagerNet
 
@@ -49,7 +50,9 @@ class CollapsiblePreferenceCategory @JvmOverloads constructor(
 
     init {
         isPersistent = false
-        layoutResource = R.layout.preference_category_collapsible
+        // The global settings screen no longer uses preference categories; this class is kept
+        // for the profile and protocol screens, which still build their rows from XML.
+        layoutResource = R.layout.preference_category
     }
 
     override fun onAttachedToHierarchy(preferenceManager: PreferenceManager) {
@@ -64,15 +67,11 @@ class CollapsiblePreferenceCategory @JvmOverloads constructor(
 
     override fun onBindViewHolder(holder: PreferenceViewHolder) {
         super.onBindViewHolder(holder)
-        val collapsed = isCollapsed
-        val arrow = holder.itemView.findViewById<ImageView>(R.id.category_arrow)
-        arrow?.rotation = if (collapsed) -90f else 0f
         holder.itemView.isClickable = true
         if (SagerNet.isTv) holder.itemView.isFocusable = true
         holder.itemView.setOnClickListener {
             isCollapsed = !isCollapsed
             applyChildrenVisibility()
-            notifyChanged()
             if (isCollapsed) holder.itemView.requestFocus()
         }
     }

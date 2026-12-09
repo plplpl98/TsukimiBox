@@ -3,4 +3,14 @@
     <dimen name="main_list_padding_bottom">88dp</dimen>
     <dimen name="bottom_sheet_padding">8dp</dimen>
     <dimen name="fab_stats_bar_gap">8dp</dimen>
+
+    <!-- Settings screen geometry. Every one of these is read through a density override on
+         TV (see TvScale), so they must stay in dp and never be baked into a bitmap. -->
+    <dimen name="settings_header_height">44dp</dimen>
+    <dimen name="settings_row_padding_horizontal">20dp</dimen>
+    <dimen name="settings_row_gap">8dp</dimen>
+    <dimen name="settings_group_gap">16dp</dimen>
+    <dimen name="settings_icon_size">24dp</dimen>
+    <dimen name="settings_corner_radius">20dp</dimen>
+    <dimen name="settings_content_max_width">880dp</dimen>
 </resources>

@@ -446,6 +446,24 @@
         <item>1500</item>
     </string-array>
 
+    <!-- TV interface scale, expressed as a multiple of the panel density. A 1080p panel
+         reports 320dpi (density 2.0), which makes the 14sp body text about 9 mm tall on a
+         50 inch screen watched from 3 m: legible, but uncomfortably small for a remote. -->
+    <string-array name="tv_interface_scale">
+        <item>@string/scale_compact</item>
+        <item>@string/scale_default</item>
+        <item>@string/scale_comfortable</item>
+        <item>@string/scale_large</item>
+        <item>@string/scale_largest</item>
+    </string-array>
+    <string-array name="tv_interface_scale_values" translatable="false">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+    </string-array>
+
     <string-array name="mux_select_init" />
 
     <string-array name="mux_type">
@@ -571,6 +589,20 @@
         <item>3000</item>
         <item>5000</item>
         <item>8000</item>
+    </string-array>
+
+    <string-array name="ip_region_api">
+        <item>ipwho.is</item>
+        <item>ipapi.co</item>
+        <item>myip.com</item>
+        <item>@string/ip_region_api_custom</item>
+    </string-array>
+
+    <string-array name="ip_region_api_values" translatable="false">
+        <item>ipwho_is</item>
+        <item>ipapi_co</item>
+        <item>myip_com</item>
+        <item>custom</item>
     </string-array>
 
 </resources>

@@ -32,15 +32,22 @@ object Key {
     const val OVERRIDE_HOSTS = "overrideHosts"
     const val OVERRIDE_DNS = "overrideDns"
     const val OVERRIDE_DNS_POLICY = "overrideDnsPolicy"
-    const val OVERRIDE_RULES = "overrideRules"
-    const val OVERRIDE_LISTEN = "overrideListen"
     const val OVERRIDE_SYSTEM_DNS = "overrideSystemDns"
     const val DNS_PRESET = "dnsPreset"
     const val DNS_FAKEIP_RANGE = "dnsFakeIpRange"
     const val DNS_FAKEIP_FILTER = "dnsFakeIpFilter"
 
-    const val LIQUID_GLASS = "liquidGlass"
     const val CONNECTION_TEST_TIMEOUT = "connectionTestTimeout"
+
+    /** Provider id used by IP region detection, or `custom` for [IP_REGION_CUSTOM_URL]. */
+    const val IP_REGION_API = "ipRegionApi"
+    const val IP_REGION_CUSTOM_URL = "ipRegionCustomUrl"
+
+    /**
+     * Interface scale index, 0-4. Only meaningful on TV, where the panel is watched from
+     * several metres and the reported density makes the body text too small to read.
+     */
+    const val TV_INTERFACE_SCALE = "tvInterfaceScale"
 
     const val IPV6_MODE = "ipv6Mode"
 

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The settings list.
+
+  The list is width-capped and centred, so a setting row does not stretch to 2000 px on a
+  TV or a tablet. `clipToPadding=false` lets the first and last group stay visually complete
+  at the viewport edge instead of being cut off.
+-->
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/settings_list"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:clipToPadding="false"
+        android:paddingStart="@dimen/settings_group_gap"
+        android:paddingTop="@dimen/settings_group_gap"
+        android:paddingEnd="@dimen/settings_group_gap"
+        android:paddingBottom="@dimen/main_list_padding_bottom"
+        android:scrollbars="vertical"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintWidth_max="@dimen/settings_content_max_width"
+        tools:listitem="@layout/item_settings_row" />
+
+    <!-- Shown when a search or a stale catalog leaves nothing to display. -->
+    <TextView
+        android:id="@+id/settings_empty"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textAppearance="?attr/textAppearanceBodyMedium"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        tools:text="@string/settings_no_match"
+        tools:visibility="visible" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>
