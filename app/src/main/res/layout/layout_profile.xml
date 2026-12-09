@@ -27,7 +27,9 @@
             android:id="@+id/selected_view"
             android:layout_width="4dp"
             android:layout_height="match_parent"
-            android:background="?selectedColorPrimary"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="16dp"
+            android:background="@drawable/bg_profile_selected"
             android:orientation="horizontal"
             android:visibility="invisible"
             tools:visibility="visible" />

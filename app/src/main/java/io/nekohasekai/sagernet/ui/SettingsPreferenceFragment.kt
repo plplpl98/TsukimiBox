@@ -14,6 +14,7 @@ import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.ui.settings.SettingsAdapter
 import io.nekohasekai.sagernet.ui.settings.SettingsCatalog
 import io.nekohasekai.sagernet.ui.settings.SettingsController
+import io.nekohasekai.sagernet.ui.settings.SettingsDividerDecoration
 import io.nekohasekai.sagernet.ui.settings.SettingsItem
 import io.nekohasekai.sagernet.ui.settings.SettingsRow
 import io.nekohasekai.sagernet.ui.settings.SettingsSection
@@ -69,6 +70,10 @@ class SettingsPreferenceFragment :
             bottom = resources.getDimensionPixelSize(R.dimen.main_list_padding_bottom)
         )
         ViewCompat.setOnApplyWindowInsetsListener(list, ListListener)
+
+        // Hairline between rows of a group. Added before the TV focus frame so the frame's
+        // outline is drawn on top of the divider, not the other way round.
+        list.addItemDecoration(SettingsDividerDecoration(requireContext()))
 
         if (SagerNet.isTv) {
             // Match the row corner radius, otherwise the focus frame cuts across the rounded

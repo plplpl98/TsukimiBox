@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.bg
 
+import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.SystemClock
 import io.nekohasekai.sagernet.IPv6Mode
@@ -49,6 +50,12 @@ object RootRouteController {
     // Tethering / netd can flush shared rules when the uplink or hotspot restarts. The
     // interface key does not change in that case, so re-apply periodically to recover.
     private const val HOTSPOT_REFRESH_INTERVAL_MS = 60_000L
+    // While no downstream is visible to the Java probe, re-run sooner so the script can
+    // discover a freshly created tether from netd's rules.
+    private const val HOTSPOT_IDLE_REFRESH_INTERVAL_MS = 30_000L
+    // Holds the offload setting from before sharing; its presence means this app changed
+    // tether_offload_disabled and must restore that value when sharing stops.
+    private const val TETHER_OFFLOAD_MARKER = "/data/local/tmp/.tsukimibox_tether_offload"
 
     private const val SU_PATH_EXPORT =
         "export PATH=\"/system/bin:/system/xbin:/product/bin:/vendor/bin:/data/adb/ksu/bin:/data/adb/ap/bin:/data/adb/magisk:\$PATH\""
@@ -182,7 +189,7 @@ object RootRouteController {
     fun hasRootAccess(timeoutSec: Long = 10L): Boolean {
         if (confirmedRoot) return true
         val result = runSuScriptWithResult("id -u", timeoutSec)
-        val granted = result.success && result.output.trim() == "0"
+        val granted = result.success && result.output.lines().any { it.trim() == "0" }
         if (granted) confirmedRoot = true
         return granted
     }
@@ -326,7 +333,12 @@ object RootRouteController {
         append("ip6t() { ip6tables -w 5 \"\$@\"; }\n")
     }
 
-    internal fun buildHotspotCleanupScript(): String = buildString {
+    /**
+     * Rule-only cleanup. Used at the start of every apply, so it must not touch the
+     * tethering offload setting; otherwise each 60s refresh would re-enable offload and
+     * briefly break the exact path it is maintaining.
+     */
+    private fun buildHotspotRuleCleanupScript(): String = buildString {
         append(hotspotFirewallHelpers())
         append("while ip -4 rule del pref $HOTSPOT_BYPASS_RULE_PREF 2>/dev/null; do :; done\n")
         append("while ip -4 rule del pref $HOTSPOT_RULE_PREF 2>/dev/null; do :; done\n")
@@ -348,6 +360,22 @@ object RootRouteController {
         append("ip -6 route flush cache 2>/dev/null || true\n")
     }
 
+    /** Full teardown: rules plus the tethering offload setting this app changed. */
+    internal fun buildHotspotCleanupScript(): String = buildString {
+        append(buildHotspotRuleCleanupScript())
+        // Restore exactly what was there before, including "unset". A plain `put 0` would
+        // overwrite a pre-existing 1/2 from another tethering tool.
+        append("if [ -f $TETHER_OFFLOAD_MARKER ]; then\n")
+        append("  prev=\$(cat $TETHER_OFFLOAD_MARKER 2>/dev/null)\n")
+        append("  if [ -z \"\$prev\" ] || [ \"\$prev\" = \"null\" ]; then\n")
+        append("    settings delete global tether_offload_disabled 2>/dev/null || settings put global tether_offload_disabled 0 2>/dev/null || true\n")
+        append("  else\n")
+        append("    settings put global tether_offload_disabled \"\$prev\" 2>/dev/null || true\n")
+        append("  fi\n")
+        append("  rm -f $TETHER_OFFLOAD_MARKER 2>/dev/null || true\n")
+        append("fi\n")
+    }
+
     /**
      * Route packets coming from tethered downstream interfaces (hotspot / USB / Bluetooth)
      * into the VPN tun through a dedicated table. Private destinations stay on the main
@@ -366,7 +394,21 @@ object RootRouteController {
         }
         val ifaceList = safeInterfaces.joinToString(" ")
 
-        append(buildHotspotCleanupScript())
+        append(buildHotspotRuleCleanupScript())
+
+        // eBPF tethering offload forwards/NATs client packets in the kernel before policy
+        // routing and netfilter, so the rules below never see them. Disable it while
+        // sharing (remembering whether we did) and restore it on teardown.
+        append("if [ \"\$(settings get global tether_offload_disabled 2>/dev/null)\" != \"1\" ]; then\n")
+        append("  if [ ! -f $TETHER_OFFLOAD_MARKER ]; then\n")
+        append("    settings get global tether_offload_disabled 2>/dev/null > $TETHER_OFFLOAD_MARKER || rm -f $TETHER_OFFLOAD_MARKER 2>/dev/null || true\n")
+        append("  fi\n")
+        // Only change the setting when the original value is safely recorded; otherwise
+        // teardown could not restore it.
+        append("  if [ -f $TETHER_OFFLOAD_MARKER ]; then\n")
+        append("    settings put global tether_offload_disabled 1 2>/dev/null || true\n")
+        append("  fi\n")
+        append("fi\n")
 
         // List every tun carrying the VPN address; a service reload can leave an old
         // down tun behind, and `ip route` only succeeds on the live one. Picking by
@@ -390,6 +432,12 @@ object RootRouteController {
             append("done\n")
         }
         append("IFACES='$ifaceList'\n")
+        // Android itself installs a `iif <downstream>` rule per active tether. Reading it
+        // back is the authoritative way to find the hotspot interface, including Wi-Fi APs
+        // that also carry a delegated global IPv6 prefix and would defeat address heuristics.
+        // Our own rules were removed above, so only netd's tether rules remain.
+        append("RULE_IFACES=\$(ip rule show 2>/dev/null | awk '{for (i=1;i<=NF;i++) if (\$i==\"iif\" && \$(i+1)!=\"lo\") print \$(i+1)}' | sort -u | tr '\\n' ' ')\n")
+        append("if [ -n \"\$RULE_IFACES\" ]; then IFACES=\"\$RULE_IFACES\"; fi\n")
         append("if [ -n \"\$IFACES\" ]; then\n")
         append("  if [ -n \"\$TUN4\" ]; then\n")
         append("    ip -4 route replace default dev \"\$TUN4\" table $HOTSPOT_ROUTE_TABLE 2>/dev/null || true\n")
@@ -476,6 +524,7 @@ object RootRouteController {
             }
         } catch (_: Throwable) {
         }
+        val wifiStations = wifiStationInterfaces()
         val result = mutableListOf<String>()
         try {
             val netIfaces = NetworkInterface.getNetworkInterfaces() ?: return emptyList()
@@ -489,14 +538,13 @@ object RootRouteController {
                         name.startsWith("ccmni") || name.startsWith("ppp") ||
                         name.startsWith("v4-") || name.startsWith("v6-")
                     ) continue
-                    var privateAddress = false
-                    var globalV6 = false
+                    var tetherAddress = false
                     for (ifAddr in nif.interfaceAddresses) {
                         val address = ifAddr.address
                         // A tether interface always has a site-local IPv4 or a ULA IPv6.
                         // Link-local-only interfaces are idle radios, not hotspots.
                         if (address is Inet4Address && address.isSiteLocalAddress) {
-                            privateAddress = true
+                            tetherAddress = true
                         }
                         if (address is Inet6Address) {
                             val bytes = address.address
@@ -504,23 +552,42 @@ object RootRouteController {
                                 val first = bytes[0].toInt() and 0xff
                                 // fc00::/7 unique-local
                                 if ((first and 0xfe) == 0xfc) {
-                                    privateAddress = true
-                                } else if (!address.isLinkLocalAddress) {
-                                    // A global IPv6 means this is a station/uplink (e.g. the
-                                    // phone is connected to another Wi-Fi hotspot), never a
-                                    // downstream tether; it must stay on the main table.
-                                    globalV6 = true
+                                    tetherAddress = true
                                 }
                             }
                         }
                     }
-                    if (privateAddress && !globalV6) result.add(name)
+                    // Exclude the Wi-Fi station by interface, not every interface with a
+                    // global IPv6: a Wi-Fi hotspot can be delegated a global prefix too.
+                    if (tetherAddress && name !in wifiStations) result.add(name)
                 } catch (_: Throwable) {
                 }
             }
         } catch (_: Throwable) {
         }
         return result.sorted()
+    }
+
+    /**
+     * Interfaces of current Wi-Fi station connections, if any.
+     *
+     * The station is the one interface that must never be treated as a tether downstream.
+     * Resolving it through `ConnectivityManager` gives the interface name directly, works
+     * when mobile data is the default network, and avoids the deprecated host-order
+     * `WifiInfo.ipAddress` guess. A hotspot AP is not an `android.net.Network`, so it can
+     * never be excluded by mistake here.
+     */
+    private fun wifiStationInterfaces(): Set<String> {
+        val result = mutableSetOf<String>()
+        try {
+            for (network in SagerNet.connectivity.allNetworks) {
+                val caps = SagerNet.connectivity.getNetworkCapabilities(network) ?: continue
+                if (!caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) continue
+                SagerNet.connectivity.getLinkProperties(network)?.interfaceName?.let(result::add)
+            }
+        } catch (_: Throwable) {
+        }
+        return result
     }
 
     private suspend fun applyHotspotRules(
@@ -555,8 +622,14 @@ object RootRouteController {
             while (isActive && hotspotActive.get() && hotspotGeneration.get() == myGen) {
                 val ifaces = detectHotspotInterfaces()
                 val key = ifaces.joinToString(" ")
-                val refreshDue = ifaces.isNotEmpty() &&
-                        SystemClock.elapsedRealtime() - lastAppliedAt >= HOTSPOT_REFRESH_INTERVAL_MS
+                val sinceApplied = SystemClock.elapsedRealtime() - lastAppliedAt
+                // While idle the Java-side probe may not see the AP at all, so re-run the
+                // script periodically: it discovers tether interfaces from netd's rules.
+                val refreshDue = if (ifaces.isEmpty()) {
+                    sinceApplied >= HOTSPOT_IDLE_REFRESH_INTERVAL_MS
+                } else {
+                    sinceApplied >= HOTSPOT_REFRESH_INTERVAL_MS
+                }
                 if (appliedKey != key || refreshDue) {
                     val result = applyHotspotRules(cfg, ifaces)
                     if (result == null) return@launch

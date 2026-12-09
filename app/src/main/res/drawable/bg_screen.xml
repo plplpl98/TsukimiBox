@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Page backdrop: a very shallow tonal wash from the page surface to the low
+     container, so the content sits on a surface instead of a single flat fill. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:angle="270"
+        android:endColor="?attr/colorSurfaceContainerLow"
+        android:startColor="?attr/colorSurface" />
+</shape>

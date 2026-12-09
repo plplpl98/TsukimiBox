@@ -23,14 +23,23 @@
     android:paddingEnd="@dimen/settings_row_padding_horizontal"
     android:paddingBottom="6dp">
 
+    <!-- Section identity: a small tonal bar, recoloured per section in code. -->
+    <View
+        android:id="@+id/header_accent"
+        android:layout_width="4dp"
+        android:layout_height="18dp"
+        android:layout_marginEnd="12dp"
+        android:background="@drawable/bg_settings_accent"
+        android:importantForAccessibility="no" />
+
     <TextView
         android:id="@+id/header_title"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:letterSpacing="0.04"
-        android:textAppearance="?attr/textAppearanceLabelLarge"
-        android:textColor="?attr/colorOnSurfaceVariant"
+        android:letterSpacing="0.02"
+        android:textAppearance="?attr/textAppearanceTitleSmall"
+        android:textColor="?attr/colorOnSurface"
         android:textStyle="bold"
         tools:text="@string/cag_appearance" />
 

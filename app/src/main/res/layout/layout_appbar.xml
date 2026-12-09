@@ -15,4 +15,12 @@
         android:touchscreenBlocksFocus="false"
         app:popupTheme="@style/ThemeOverlay.AppCompat.DayNight"
         app:title="@string/app_name" />
+
+    <!-- The bar is flat (elevation 0), so a hairline is what separates it from the tonal
+         content plane instead of a drop shadow. -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:alpha="0.5"
+        android:background="?attr/colorOutlineVariant" />
 </com.google.android.material.appbar.AppBarLayout>

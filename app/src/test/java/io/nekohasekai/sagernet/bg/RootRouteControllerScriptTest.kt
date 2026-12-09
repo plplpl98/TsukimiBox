@@ -75,6 +75,12 @@ class RootRouteControllerScriptTest {
         // xtables calls wait for the lock and a missing filter table is reported, not hidden.
         assertTrue(script.contains("ipt() { iptables -w 5 \"\$@\"; }"))
         assertTrue(script.contains("ERR:NO_FIREWALL"))
+        // Hardware/eBPF tethering offload bypasses policy routing; it must be off, and the
+        // previous value must be saved so teardown can restore it.
+        assertTrue(script.contains("settings put global tether_offload_disabled 1"))
+        assertTrue(script.contains("settings get global tether_offload_disabled 2>/dev/null > /data/local/tmp/.tsukimibox_tether_offload"))
+        assertTrue(script.contains("RULE_IFACES="))
+        assertTrue(script.contains("ip rule show"))
     }
 
     @Test
@@ -98,6 +104,10 @@ class RootRouteControllerScriptTest {
         assertTrue(cleanup.contains("ipt -t nat -X TSUKIMI_HOTSPOT_NAT"))
         assertTrue(cleanup.contains("ip -4 route flush table 2088"))
         assertTrue(cleanup.contains("ip -6 route flush table 2088"))
+        // Teardown restores the exact pre-sharing value, including "unset".
+        assertTrue(cleanup.contains("settings delete global tether_offload_disabled"))
+        assertTrue(cleanup.contains("settings put global tether_offload_disabled \"\$prev\""))
+        assertTrue(cleanup.contains("rm -f /data/local/tmp/.tsukimibox_tether_offload"))
     }
 
     @Test

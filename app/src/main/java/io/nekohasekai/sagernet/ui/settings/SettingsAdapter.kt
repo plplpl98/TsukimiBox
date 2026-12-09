@@ -1,13 +1,17 @@
 package io.nekohasekai.sagernet.ui.settings
 
 import android.content.res.ColorStateList
+import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.annotation.AttrRes
 import androidx.appcompat.widget.AppCompatImageView
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
@@ -79,6 +83,7 @@ class SettingsAdapter(
     private inner class HeaderHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         private val title: TextView = itemView.findViewById(R.id.header_title)
         private val chevron: ImageView = itemView.findViewById(R.id.header_chevron)
+        private val accent: View = itemView.findViewById(R.id.header_accent)
 
         fun bind(row: SettingsRow.Header) {
             val section = row.section
@@ -86,22 +91,16 @@ class SettingsAdapter(
             chevron.isVisible = section.collapsible
             // Collapsed points right, expanded points down.
             chevron.rotation = if (row.collapsed) -90f else 0f
+            // Each section carries its own tonal accent, so the screen reads as a set of
+            // chapters instead of one flat list.
+            accent.backgroundTintList = ColorStateList.valueOf(
+                MaterialColors.getColor(itemView, accentFor(section.key).bar)
+            )
             // Only a collapsible header is a control; giving a plain section title a
-            // capsule would promise a press target that does not exist. A plain title
-            // still has to stay readable when it happens to sit over the brightest part
-            // of the page gradient, so it gets a soft shadow instead of a surface.
-            if (section.collapsible) {
-                itemView.setBackgroundResource(R.drawable.bg_settings_header)
-                title.setShadowLayer(0f, 0f, 0f, android.graphics.Color.TRANSPARENT)
-            } else {
-                itemView.setBackgroundResource(0)
-                title.setShadowLayer(
-                    6f * itemView.resources.displayMetrics.density,
-                    0f,
-                    1f * itemView.resources.displayMetrics.density,
-                    0x66000000
-                )
-            }
+            // capsule would promise a press target that does not exist.
+            itemView.setBackgroundResource(
+                if (section.collapsible) R.drawable.bg_settings_header else 0
+            )
 
             // A non-collapsible header is decoration, not a control: it must not take focus
             // on a TV, or the D-pad gets stuck one press before the first real setting.
@@ -121,6 +120,7 @@ class SettingsAdapter(
 
     private inner class RowHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         private val icon: AppCompatImageView = itemView.findViewById(R.id.row_icon)
+        private val iconContainer: View = itemView.findViewById(R.id.row_icon_container)
         private val title: TextView = itemView.findViewById(R.id.row_title)
         private val summary: TextView = itemView.findViewById(R.id.row_summary)
         private val value: TextView = itemView.findViewById(R.id.row_value)
@@ -154,6 +154,7 @@ class SettingsAdapter(
             // one panel. Doing it per row keeps the section list flat instead of nesting a
             // RecyclerView per section.
             applyRowShape(row)
+            applySectionAccent(row.sectionKey)
 
             icon.setImageResource(item.icon)
             title.text = item.title
@@ -189,8 +190,9 @@ class SettingsAdapter(
             val alpha = if (item.enabled) 1f else DISABLED_ALPHA
             title.alpha = alpha
             summary.alpha = alpha
-            icon.alpha = alpha
+            iconContainer.alpha = alpha
             value.alpha = alpha
+            chevron.alpha = alpha * CHEVRON_ALPHA
             switch.alpha = alpha
 
             itemView.isFocusable = SagerNet.isTv
@@ -206,6 +208,8 @@ class SettingsAdapter(
         private fun applyRowShape(row: SettingsRow.Content) {
             val radius = itemView.resources.getDimension(R.dimen.settings_corner_radius)
             itemView.background = GradientDrawable().apply {
+                // One step above the page's darkest wash, so a group reads as a raised panel
+                // instead of dissolving into the background at the bottom of the screen.
                 setColor(MaterialColors.getColor(itemView, R.attr.colorSurfaceContainer))
                 cornerRadii = floatArrayOf(
                     if (row.isFirst) radius else 0f, if (row.isFirst) radius else 0f,
@@ -214,6 +218,17 @@ class SettingsAdapter(
                     if (row.isLast) radius else 0f, if (row.isLast) radius else 0f,
                 )
             }
+        }
+
+        /** Colour the icon tile and its glyph from the section's tonal role. */
+        private fun applySectionAccent(sectionKey: String) {
+            val accent = accentFor(sectionKey)
+            iconContainer.backgroundTintList = ColorStateList.valueOf(
+                MaterialColors.getColor(itemView, accent.container)
+            )
+            icon.imageTintList = ColorStateList.valueOf(
+                MaterialColors.getColor(itemView, accent.onContainer)
+            )
         }
 
         private fun bindChoices(item: SettingsItem.Choice) {
@@ -248,20 +263,28 @@ class SettingsAdapter(
             // One chip per theme, filled with that theme's colour, so the choice is made by
             // sight rather than by reading a colour name.
             ThemeSwatches.colors(context).forEachIndexed { index, color ->
+                val selected = index == item.selected
+                // A selected swatch must stay visible even when its colour matches the
+                // current primary; use black/white against the swatch itself, not the theme.
+                val contrast = if (ColorUtils.calculateLuminance(color) > 0.45) {
+                    Color.BLACK
+                } else {
+                    Color.WHITE
+                }
                 val chip = Chip(context).apply {
                     text = ""
                     isCheckable = true
-                    isChecked = index == item.selected
+                    isChecked = selected
                     // Fill the whole chip with the theme colour; a tinted icon would be
                     // recoloured by the chip's default icon tint and lose the swatch.
                     chipBackgroundColor = ColorStateList.valueOf(color)
-                    if (index == item.selected) {
-                        // A colour-filled chip has no text, so an outline is the clearest
-                        // "this one is selected" marker.
-                        chipStrokeWidth = 3f * resources.displayMetrics.density
-                        chipStrokeColor = ColorStateList.valueOf(
-                            MaterialColors.getColor(itemView, R.attr.colorPrimary)
-                        )
+                    if (selected) {
+                        chipStrokeWidth = 2f * resources.displayMetrics.density
+                        chipStrokeColor = ColorStateList.valueOf(contrast)
+                        chipIcon = ContextCompat.getDrawable(context, R.drawable.ic_action_done)
+                        chipIconTint = ColorStateList.valueOf(contrast)
+                        chipIconSize = 18f * resources.displayMetrics.density
+                        isChipIconVisible = true
                     }
                     isFocusable = SagerNet.isTv
                     contentDescription = ThemeSwatches.label(context, index)
@@ -274,10 +297,81 @@ class SettingsAdapter(
         }
     }
 
+    /** Exposes the current row at a position to item decorations. */
+    fun rowAt(position: Int): SettingsRow? = currentList.getOrNull(position)
+
     companion object {
         private const val TYPE_HEADER = 0
         private const val TYPE_ROW = 1
         private const val DISABLED_ALPHA = 0.38f
+        private const val CHEVRON_ALPHA = 0.7f
+
+        /**
+         * Each section gets one of the three chromatic tonal roles. The mapping is stable so
+         * a section keeps its identity while scrolling or collapsing, and it never uses an
+         * `on-*` colour as a fill.
+         */
+        private data class SectionAccent(
+            @AttrRes val bar: Int,
+            @AttrRes val container: Int,
+            @AttrRes val onContainer: Int,
+        )
+
+        private fun accentFor(sectionKey: String): SectionAccent = when (sectionKey) {
+            SettingsCatalog.SECTION_APPEARANCE -> SectionAccent(
+                R.attr.colorPrimary,
+                R.attr.colorPrimaryContainer,
+                R.attr.colorOnPrimaryContainer,
+            )
+
+            SettingsCatalog.SECTION_GENERAL -> SectionAccent(
+                R.attr.colorSecondary,
+                R.attr.colorSecondaryContainer,
+                R.attr.colorOnSecondaryContainer,
+            )
+
+            SettingsCatalog.SECTION_ROUTE -> SectionAccent(
+                R.attr.colorTertiary,
+                R.attr.colorTertiaryContainer,
+                R.attr.colorOnTertiaryContainer,
+            )
+
+            SettingsCatalog.SECTION_DNS -> SectionAccent(
+                R.attr.colorPrimary,
+                R.attr.colorPrimaryContainer,
+                R.attr.colorOnPrimaryContainer,
+            )
+
+            SettingsCatalog.SECTION_INBOUND -> SectionAccent(
+                R.attr.colorSecondary,
+                R.attr.colorSecondaryContainer,
+                R.attr.colorOnSecondaryContainer,
+            )
+
+            SettingsCatalog.SECTION_LATENCY -> SectionAccent(
+                R.attr.colorTertiary,
+                R.attr.colorTertiaryContainer,
+                R.attr.colorOnTertiaryContainer,
+            )
+
+            SettingsCatalog.SECTION_MISC -> SectionAccent(
+                R.attr.colorPrimary,
+                R.attr.colorPrimaryContainer,
+                R.attr.colorOnPrimaryContainer,
+            )
+
+            SettingsCatalog.SECTION_LANGUAGE -> SectionAccent(
+                R.attr.colorSecondary,
+                R.attr.colorSecondaryContainer,
+                R.attr.colorOnSecondaryContainer,
+            )
+
+            else -> SectionAccent(
+                R.attr.colorPrimary,
+                R.attr.colorPrimaryContainer,
+                R.attr.colorOnPrimaryContainer,
+            )
+        }
 
         /**
          * Identity is the row key; contents compared whole so a changed value or a collapse

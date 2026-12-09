@@ -13,10 +13,14 @@
         android:layout_height="match_parent"
         android:clipChildren="false">
 
+        <!-- A single tonal wash behind every screen: the toolbar and the stats bar are solid
+             surfaces, so the content plane needs its own depth cue rather than one flat
+             colour from top to bottom. -->
         <androidx.coordinatorlayout.widget.CoordinatorLayout
             android:id="@+id/fragment_holder"
             android:layout_width="match_parent"
-            android:layout_height="match_parent" />
+            android:layout_height="match_parent"
+            android:background="@drawable/bg_screen" />
 
         <!-- We double trackThickness as half of it will be invisible -->
         <com.google.android.material.progressindicator.CircularProgressIndicator

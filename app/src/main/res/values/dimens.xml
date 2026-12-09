@@ -11,6 +11,10 @@
     <dimen name="settings_row_gap">8dp</dimen>
     <dimen name="settings_group_gap">16dp</dimen>
     <dimen name="settings_icon_size">24dp</dimen>
+    <dimen name="settings_icon_tile_size">40dp</dimen>
+    <dimen name="settings_icon_tile_margin_end">16dp</dimen>
+    <dimen name="settings_divider_inset">76dp</dimen>
+    <dimen name="settings_divider_end_inset">20dp</dimen>
     <dimen name="settings_corner_radius">20dp</dimen>
     <dimen name="settings_content_max_width">880dp</dimen>
 </resources>

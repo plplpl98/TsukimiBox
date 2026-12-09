@@ -117,7 +117,6 @@ class SettingsController(private val fragment: Fragment) {
                 return
             }
 
-            
             Key.ENABLE_CLASH_API -> {
                 DataStore.enableClashAPI = checked
                 (fragment.activity as? MainActivity)?.refreshNavMenu(checked)
