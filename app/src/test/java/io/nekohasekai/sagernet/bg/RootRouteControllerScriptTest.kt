@@ -50,6 +50,57 @@ class RootRouteControllerScriptTest {
     }
 
     @Test
+    fun hotspotEnableScript_routesClientsIntoLiveTunWithNat() {
+        val script = RootRouteController.buildHotspotEnableScript(
+            ipv6Mode = IPv6Mode.ENABLE,
+            privateVlan4Client = "172.19.0.1",
+            privateVlan6Client = "fdfe:dcba:9876::1",
+            interfaces = listOf("wlan1", "rndis0")
+        )
+        // Candidate tuns are validated by the route add, so a stale down tun cannot win.
+        assertTrue(script.contains("for n in \$(ip -4 -o addr show"))
+        assertTrue(script.contains("if ip -4 route replace default dev \"\$n\" table 2088"))
+        assertTrue(script.contains("TUN4=\"\$n\""))
+        // Client traffic is policy-routed into table 2088.
+        assertTrue(script.contains("ip -4 rule add iif \"\$i\" lookup 2088 pref 12600"))
+        // Private destinations stay on main for LAN access.
+        assertTrue(script.contains("ip -4 rule add iif \"\$i\" to 192.168.0.0/16 lookup main pref 12550"))
+        // Forwarding and reverse-path checks.
+        assertTrue(script.contains("echo 1 > /proc/sys/net/ipv4/ip_forward"))
+        assertTrue(script.contains("echo 0 > /proc/sys/net/ipv4/conf/\"\$TUN4\"/rp_filter"))
+        // Source NAT, restored by conntrack on the reply path.
+        assertTrue(script.contains("ipt -t nat -N TSUKIMI_HOTSPOT_NAT"))
+        assertTrue(script.contains("-o \"\$TUN4\" -j MASQUERADE"))
+        assertTrue(script.contains("ipt -I FORWARD 1 -j TSUKIMI_HOTSPOT"))
+        // xtables calls wait for the lock and a missing filter table is reported, not hidden.
+        assertTrue(script.contains("ipt() { iptables -w 5 \"\$@\"; }"))
+        assertTrue(script.contains("ERR:NO_FIREWALL"))
+    }
+
+    @Test
+    fun hotspotEnableScript_ipv6OnlyBlocksV4AndUsesV6Tun() {
+        val script = RootRouteController.buildHotspotEnableScript(
+            ipv6Mode = IPv6Mode.ONLY,
+            privateVlan4Client = "172.19.0.1",
+            privateVlan6Client = "fdfe:dcba:9876::1",
+            interfaces = listOf("wlan1")
+        )
+        assertFalse(script.contains("for n in \$(ip -4 -o addr show"))
+        assertTrue(script.contains("ip -4 rule add iif \"\$i\" unreachable pref 12600"))
+        assertTrue(script.contains("for n in \$(ip -6 -o addr show"))
+        assertTrue(script.contains("echo 1 > /proc/sys/net/ipv6/conf/all/forwarding"))
+    }
+
+    @Test
+    fun hotspotCleanupScript_removesNatChainAndRoutes() {
+        val cleanup = RootRouteController.buildHotspotCleanupScript()
+        assertTrue(cleanup.contains("ipt -t nat -D POSTROUTING -j TSUKIMI_HOTSPOT_NAT"))
+        assertTrue(cleanup.contains("ipt -t nat -X TSUKIMI_HOTSPOT_NAT"))
+        assertTrue(cleanup.contains("ip -4 route flush table 2088"))
+        assertTrue(cleanup.contains("ip -6 route flush table 2088"))
+    }
+
+    @Test
     fun disableAndCleanupScripts_loopDeletesAndFlushBothFamilies() {
         val disable = RootRouteController.buildDisableScript()
         assertTrue(disable.contains("while ip -4 rule del pref 12500"))

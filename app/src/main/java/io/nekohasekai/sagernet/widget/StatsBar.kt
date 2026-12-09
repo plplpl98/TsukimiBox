@@ -198,7 +198,10 @@ class StatsBar @JvmOverloads constructor(
                 val url = IpRegion.urlFor(id, DataStore.ipRegionCustomUrl) ?: return@async null
                 withTimeoutOrNull(IP_LOOKUP_TIMEOUT) {
                     try {
-                        IpRegion.fetch(url, id, IP_LOOKUP_TIMEOUT.toInt())
+                        IpRegion.fetch(
+                            url, id, IP_LOOKUP_TIMEOUT.toInt(),
+                            useProxy = DataStore.serviceState.started,
+                        )
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {

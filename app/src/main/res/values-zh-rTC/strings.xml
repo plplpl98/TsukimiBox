@@ -567,6 +567,7 @@
     <string name="root_traffic_takeover_summary_root">Root 模式下 AutoRedirect 已預設接管全域流量；此開關僅在分應用黑名單包含 Root 時生效</string>
     <string name="share_vpn_hotspot">熱點共享 VPN</string>
     <string name="share_vpn_hotspot_summary">熱點 / USB 網路共享的用戶端流量經 VPN 轉送（需 Root；僅 VPN / Root 模式）</string>
+    <string name="share_vpn_hotspot_no_root">熱點共享 VPN 需要 Root 權限，請授權後重試。</string>
     <string name="flashlight">手電筒</string>
     <string name="create_preferences_error">建立偏好設定失敗，請重試</string>
     <string name="non_existent_outbound_warning">警告：%1$s：指定的出站不存在</string>

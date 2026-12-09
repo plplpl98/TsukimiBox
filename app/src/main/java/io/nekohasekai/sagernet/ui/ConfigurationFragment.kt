@@ -95,6 +95,7 @@ import io.nekohasekai.sagernet.ui.profile.TrojanSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.TuicSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.VMessSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.WireGuardSettingsActivity
+import io.nekohasekai.sagernet.utils.NodeRegion
 import io.nekohasekai.sagernet.widget.QRCodeDialog
 import io.nekohasekai.sagernet.widget.UndoSnackbarManager
 import kotlinx.coroutines.DelicateCoroutinesApi
@@ -628,6 +629,17 @@ class ConfigurationFragment @JvmOverloads constructor(
         return true
     }
 
+    /**
+     * Latency with the node's region appended when the name identifies one. The region is a
+     * label from the subscription name, not another request: the list can hold hundreds of
+     * nodes and every row already runs a latency test.
+     */
+    private fun latencyLabel(ping: Int, profile: ProxyEntity): String {
+        val latency = getString(R.string.available, ping)
+        val region = NodeRegion.of(profile) ?: return latency
+        return "$latency · $region"
+    }
+
     inner class TestDialog {
         val binding = LayoutProgressListBinding.inflate(layoutInflater)
         val builder = MaterialAlertDialogBuilder(requireContext()).setView(binding.root)
@@ -682,7 +694,7 @@ class ConfigurationFragment @JvmOverloads constructor(
                     }
 
                     1 -> {
-                        profileStatusText = getString(R.string.available, profile.ping)
+                        profileStatusText = latencyLabel(profile.ping, profile)
                         profileStatusColor = context.getColour(R.color.material_green_500)
                     }
 
@@ -1624,7 +1636,9 @@ class ConfigurationFragment @JvmOverloads constructor(
                         profileStatus.text = ""
                     }
                 } else if (proxyEntity.status == 1) {
-                    profileStatus.text = getString(R.string.available, proxyEntity.ping)
+                    val latency = getString(R.string.available, proxyEntity.ping)
+                    val region = NodeRegion.of(proxyEntity)
+                    profileStatus.text = if (region == null) latency else "$latency · $region"
                     profileStatus.setTextColor(requireContext().getColour(R.color.material_green_500))
                 } else {
                     profileStatus.setTextColor(requireContext().getColour(R.color.material_red_500))

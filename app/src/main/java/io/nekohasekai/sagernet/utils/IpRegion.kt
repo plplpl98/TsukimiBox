@@ -2,6 +2,9 @@ package io.nekohasekai.sagernet.utils
 
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import io.nekohasekai.sagernet.database.DataStore
+import libcore.Libcore
+import moe.matsuri.nb4a.utils.Util
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -40,7 +43,25 @@ object IpRegion {
      * Blocking lookup; call it off the main thread. Shares one implementation between the
      * tools screen and the stats bar so both report the same endpoint and fields.
      */
-    fun fetch(url: String, id: String, timeoutMs: Int = 8000): Info {
+    fun fetch(
+        url: String,
+        id: String,
+        timeoutMs: Int = 8000,
+        useProxy: Boolean = false,
+    ): Info {
+        // The app excludes itself from the VPN, so a direct socket reports the phone's own
+        // address. Once the service is running, ask through the local mixed inbound instead,
+        // which exits through the selected node.
+        if (useProxy) {
+            val response = Libcore.newHttpClient().apply {
+                trySocks5(DataStore.mixedPort)
+            }.newRequest().apply {
+                setURL(url)
+                setUserAgent("TsukimiBox")
+            }.execute()
+            return parse(id, Util.getStringBox(response.contentString))
+        }
+
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = timeoutMs
             readTimeout = timeoutMs

@@ -1,6 +1,7 @@
 package io.nekohasekai.sagernet.bg
 
 import android.os.Build
+import android.os.SystemClock
 import io.nekohasekai.sagernet.IPv6Mode
 import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.ktx.Logs
@@ -45,12 +46,16 @@ object RootRouteController {
     private const val HOTSPOT_POLL_INTERVAL_MS = 5_000L
     private const val HOTSPOT_RETRY_INTERVAL_MS = 15_000L
     private const val HOTSPOT_MAX_WAIT_ATTEMPTS = 30
+    // Tethering / netd can flush shared rules when the uplink or hotspot restarts. The
+    // interface key does not change in that case, so re-apply periodically to recover.
+    private const val HOTSPOT_REFRESH_INTERVAL_MS = 60_000L
 
     private const val SU_PATH_EXPORT =
         "export PATH=\"/system/bin:/system/xbin:/product/bin:/vendor/bin:/data/adb/ksu/bin:/data/adb/ap/bin:/data/adb/magisk:\$PATH\""
 
     private const val EXIT_ERR_NO_TUN_DEV = 2
     private const val EXIT_ERR_NO_TUN_TABLE = 3
+    private const val EXIT_ERR_NO_FIREWALL = 4
 
     private val RETRY_DELAYS_MS = longArrayOf(50L, 100L, 200L, 400L, 800L)
 
@@ -163,6 +168,23 @@ object RootRouteController {
 
     fun runSuScript(script: String, timeoutSec: Long = 8L): Boolean {
         return runSuScriptWithResult(script, timeoutSec).success
+    }
+
+    @Volatile
+    private var confirmedRoot = false
+
+    /**
+     * Whether `su` can actually run a command as uid 0. Hotspot sharing runs after the tun
+     * is up, so checking at toggle time turns a silent "switch stays on but nothing happens"
+     * into an immediate explanation. A granted root survives the process, so success is
+     * cached; failure is re-checked so granting access later works without a restart.
+     */
+    fun hasRootAccess(timeoutSec: Long = 10L): Boolean {
+        if (confirmedRoot) return true
+        val result = runSuScriptWithResult("id -u", timeoutSec)
+        val granted = result.success && result.output.trim() == "0"
+        if (granted) confirmedRoot = true
+        return granted
     }
 
     private fun defaultPidFilePath(): String? = try {
@@ -296,21 +318,30 @@ object RootRouteController {
         append("echo \"OK:dev=\$TUN_DEV table=\$TUN_TABLE ipv6=$ipv6Mode\"\n")
     }
 
+    private fun hotspotFirewallHelpers(): String = buildString {
+        // `-w` waits for the xtables lock instead of failing with "another app is holding
+        // the lock", which netd/tethering take regularly; a dropped rule here used to look
+        // like an intermittent "hotspot sharing stopped working".
+        append("ipt() { iptables -w 5 \"\$@\"; }\n")
+        append("ip6t() { ip6tables -w 5 \"\$@\"; }\n")
+    }
+
     internal fun buildHotspotCleanupScript(): String = buildString {
+        append(hotspotFirewallHelpers())
         append("while ip -4 rule del pref $HOTSPOT_BYPASS_RULE_PREF 2>/dev/null; do :; done\n")
         append("while ip -4 rule del pref $HOTSPOT_RULE_PREF 2>/dev/null; do :; done\n")
         append("while ip -6 rule del pref $HOTSPOT_BYPASS_RULE_PREF 2>/dev/null; do :; done\n")
         append("while ip -6 rule del pref $HOTSPOT_RULE_PREF 2>/dev/null; do :; done\n")
-        append("while iptables -D FORWARD -j TSUKIMI_HOTSPOT 2>/dev/null; do :; done\n")
-        append("while ip6tables -D FORWARD -j TSUKIMI_HOTSPOT 2>/dev/null; do :; done\n")
-        append("iptables -F TSUKIMI_HOTSPOT 2>/dev/null || true\n")
-        append("ip6tables -F TSUKIMI_HOTSPOT 2>/dev/null || true\n")
-        append("iptables -X TSUKIMI_HOTSPOT 2>/dev/null || true\n")
-        append("ip6tables -X TSUKIMI_HOTSPOT 2>/dev/null || true\n")
+        append("while ipt -D FORWARD -j TSUKIMI_HOTSPOT 2>/dev/null; do :; done\n")
+        append("while ip6t -D FORWARD -j TSUKIMI_HOTSPOT 2>/dev/null; do :; done\n")
+        append("ipt -F TSUKIMI_HOTSPOT 2>/dev/null || true\n")
+        append("ip6t -F TSUKIMI_HOTSPOT 2>/dev/null || true\n")
+        append("ipt -X TSUKIMI_HOTSPOT 2>/dev/null || true\n")
+        append("ip6t -X TSUKIMI_HOTSPOT 2>/dev/null || true\n")
         // Source NAT for tethered clients, removed with the chain that owns it.
-        append("while iptables -t nat -D POSTROUTING -j TSUKIMI_HOTSPOT_NAT 2>/dev/null; do :; done\n")
-        append("iptables -t nat -F TSUKIMI_HOTSPOT_NAT 2>/dev/null || true\n")
-        append("iptables -t nat -X TSUKIMI_HOTSPOT_NAT 2>/dev/null || true\n")
+        append("while ipt -t nat -D POSTROUTING -j TSUKIMI_HOTSPOT_NAT 2>/dev/null; do :; done\n")
+        append("ipt -t nat -F TSUKIMI_HOTSPOT_NAT 2>/dev/null || true\n")
+        append("ipt -t nat -X TSUKIMI_HOTSPOT_NAT 2>/dev/null || true\n")
         append("ip -4 route flush table $HOTSPOT_ROUTE_TABLE 2>/dev/null || true\n")
         append("ip -6 route flush table $HOTSPOT_ROUTE_TABLE 2>/dev/null || true\n")
         append("ip -4 route flush cache 2>/dev/null || true\n")
@@ -337,18 +368,26 @@ object RootRouteController {
 
         append(buildHotspotCleanupScript())
 
+        // List every tun carrying the VPN address; a service reload can leave an old
+        // down tun behind, and `ip route` only succeeds on the live one. Picking by
+        // trying the route is also independent of whether the local `ip` supports
+        // the `up` filter (toybox and iproute2 differ).
         val findTun4 =
-            "ip -4 -o addr show 2>/dev/null | awk -v target='$privateVlan4Client' '{iface=\$2; split(iface,a,\"@\"); if(a[1] ~ /^tun/) {split(\$4,ip,\"/\"); if(ip[1]==target) {print a[1]; exit}}}'"
+            "ip -4 -o addr show 2>/dev/null | awk -v target='$privateVlan4Client' '{iface=\$2; split(iface,a,\"@\"); if(a[1] ~ /^tun/) {split(\$4,ip,\"/\"); if(ip[1]==target) print a[1]}}'"
         val findTun6 =
-            "ip -6 -o addr show 2>/dev/null | awk -v target='$privateVlan6Client' '{iface=\$2; split(iface,a,\"@\"); if(a[1] ~ /^tun/) {split(\$4,ip,\"/\"); if(ip[1]==target) {print a[1]; exit}}}'"
+            "ip -6 -o addr show 2>/dev/null | awk -v target='$privateVlan6Client' '{iface=\$2; split(iface,a,\"@\"); if(a[1] ~ /^tun/) {split(\$4,ip,\"/\"); if(ip[1]==target) print a[1]}}'"
 
         append("TUN4=''\n")
         if (ipv6Mode != IPv6Mode.ONLY) {
-            append("TUN4=\$($findTun4)\n")
+            append("for n in \$($findTun4); do\n")
+            append("  if ip -4 route replace default dev \"\$n\" table $HOTSPOT_ROUTE_TABLE 2>/dev/null; then TUN4=\"\$n\"; break; fi\n")
+            append("done\n")
         }
         append("TUN6=''\n")
         if (ipv6Mode != IPv6Mode.DISABLE) {
-            append("TUN6=\$($findTun6)\n")
+            append("for n in \$($findTun6); do\n")
+            append("  if ip -6 route replace default dev \"\$n\" table $HOTSPOT_ROUTE_TABLE 2>/dev/null; then TUN6=\"\$n\"; break; fi\n")
+            append("done\n")
         }
         append("IFACES='$ifaceList'\n")
         append("if [ -n \"\$IFACES\" ]; then\n")
@@ -362,24 +401,27 @@ object RootRouteController {
         // Clients keep their private source address on the way to the tun, which sing-box
         // may treat as local traffic. Masquerading to the tun address is the classic VPN
         // hotspot setup: conntrack restores the client address on the reply path.
-        append("    iptables -t nat -N TSUKIMI_HOTSPOT_NAT 2>/dev/null || true\n")
-        append("    iptables -t nat -C POSTROUTING -j TSUKIMI_HOTSPOT_NAT 2>/dev/null || iptables -t nat -I POSTROUTING 1 -j TSUKIMI_HOTSPOT_NAT 2>/dev/null || true\n")
-        append("    for s in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16; do iptables -t nat -A TSUKIMI_HOTSPOT_NAT -s \"\$s\" -o \"\$TUN4\" -j MASQUERADE 2>/dev/null || true; done\n")
+        append("    ipt -t nat -N TSUKIMI_HOTSPOT_NAT 2>/dev/null || true\n")
+        append("    ipt -t nat -C POSTROUTING -j TSUKIMI_HOTSPOT_NAT 2>/dev/null || ipt -t nat -I POSTROUTING 1 -j TSUKIMI_HOTSPOT_NAT 2>/dev/null || true\n")
+        append("    for s in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16; do ipt -t nat -A TSUKIMI_HOTSPOT_NAT -s \"\$s\" -o \"\$TUN4\" -j MASQUERADE 2>/dev/null || true; done\n")
         append("  fi\n")
         append("  if [ -n \"\$TUN6\" ]; then\n")
         append("    ip -6 route replace default dev \"\$TUN6\" table $HOTSPOT_ROUTE_TABLE 2>/dev/null || true\n")
         append("    echo 1 > /proc/sys/net/ipv6/conf/all/forwarding 2>/dev/null || true\n")
         append("  fi\n")
         // Tethering firewall only whitelists the physical upstream; allow our tun forwarding path.
-        append("  iptables -N TSUKIMI_HOTSPOT 2>/dev/null || true\n")
-        append("  ip6tables -N TSUKIMI_HOTSPOT 2>/dev/null || true\n")
-        append("  iptables -C FORWARD -j TSUKIMI_HOTSPOT 2>/dev/null || iptables -I FORWARD 1 -j TSUKIMI_HOTSPOT 2>/dev/null || true\n")
-        append("  ip6tables -C FORWARD -j TSUKIMI_HOTSPOT 2>/dev/null || ip6tables -I FORWARD 1 -j TSUKIMI_HOTSPOT 2>/dev/null || true\n")
+        append("  ipt -N TSUKIMI_HOTSPOT 2>/dev/null || true\n")
+        append("  ip6t -N TSUKIMI_HOTSPOT 2>/dev/null || true\n")
+        // Without a filter table nothing can forward clients into the tun; fail loudly so
+        // the logs say why instead of silently leaving a half-applied setup.
+        append("  if ! ipt -S TSUKIMI_HOTSPOT >/dev/null 2>&1; then echo 'ERR:NO_FIREWALL'; exit $EXIT_ERR_NO_FIREWALL; fi\n")
+        append("  ipt -C FORWARD -j TSUKIMI_HOTSPOT 2>/dev/null || ipt -I FORWARD 1 -j TSUKIMI_HOTSPOT 2>/dev/null || true\n")
+        append("  ip6t -C FORWARD -j TSUKIMI_HOTSPOT 2>/dev/null || ip6t -I FORWARD 1 -j TSUKIMI_HOTSPOT 2>/dev/null || true\n")
         append("  for i in \$IFACES; do\n")
-        append("  iptables -A TSUKIMI_HOTSPOT -i \"\$i\" -j ACCEPT 2>/dev/null || true\n")
-        append("  iptables -A TSUKIMI_HOTSPOT -o \"\$i\" -j ACCEPT 2>/dev/null || true\n")
-        append("  ip6tables -A TSUKIMI_HOTSPOT -i \"\$i\" -j ACCEPT 2>/dev/null || true\n")
-        append("  ip6tables -A TSUKIMI_HOTSPOT -o \"\$i\" -j ACCEPT 2>/dev/null || true\n")
+        append("  ipt -A TSUKIMI_HOTSPOT -i \"\$i\" -j ACCEPT 2>/dev/null || true\n")
+        append("  ipt -A TSUKIMI_HOTSPOT -o \"\$i\" -j ACCEPT 2>/dev/null || true\n")
+        append("  ip6t -A TSUKIMI_HOTSPOT -i \"\$i\" -j ACCEPT 2>/dev/null || true\n")
+        append("  ip6t -A TSUKIMI_HOTSPOT -o \"\$i\" -j ACCEPT 2>/dev/null || true\n")
         // Private destinations always stay on the main table, so hotspot clients keep LAN access.
         append("  ip -4 rule add iif \"\$i\" to 10.0.0.0/8 lookup main pref $HOTSPOT_BYPASS_RULE_PREF 2>/dev/null || true\n")
         append("  ip -4 rule add iif \"\$i\" to 172.16.0.0/12 lookup main pref $HOTSPOT_BYPASS_RULE_PREF 2>/dev/null || true\n")
@@ -415,15 +457,24 @@ object RootRouteController {
     }
 
     private fun detectHotspotInterfaces(): List<String> {
-        val upstream = try {
-            val network = SagerNet.underlyingNetwork ?: if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                SagerNet.connectivity.activeNetwork
-            } else null
-            network?.let {
-                SagerNet.connectivity.getLinkProperties(it)?.interfaceName
+        // Every interface that carries a default route is an uplink, not a tether. Looking
+        // only at the active network misses a Wi-Fi client left connected while mobile data
+        // is the default (e.g. wlan2 below), and routing that station through the VPN table
+        // would hijack the phone's own Wi-Fi traffic.
+        val uplinks = mutableSetOf<String>()
+        try {
+            for (network in SagerNet.connectivity.allNetworks) {
+                val props = SagerNet.connectivity.getLinkProperties(network) ?: continue
+                val name = props.interfaceName ?: continue
+                if (props.routes?.any { it.isDefaultRoute } == true) uplinks.add(name)
             }
         } catch (_: Throwable) {
-            null
+        }
+        try {
+            SagerNet.underlyingNetwork?.let {
+                SagerNet.connectivity.getLinkProperties(it)?.interfaceName?.let(uplinks::add)
+            }
+        } catch (_: Throwable) {
         }
         val result = mutableListOf<String>()
         try {
@@ -432,20 +483,20 @@ object RootRouteController {
                 try {
                     if (!nif.isUp || nif.isLoopback) continue
                     val name = nif.name ?: continue
-                    if (name == upstream || name == "lo" ||
+                    if (name in uplinks || name == "lo" ||
                         name.startsWith("tun") || name.startsWith("dummy") ||
                         name.startsWith("ifb") || name.startsWith("rmnet") ||
                         name.startsWith("ccmni") || name.startsWith("ppp") ||
                         name.startsWith("v4-") || name.startsWith("v6-")
                     ) continue
                     var privateAddress = false
+                    var globalV6 = false
                     for (ifAddr in nif.interfaceAddresses) {
                         val address = ifAddr.address
                         // A tether interface always has a site-local IPv4 or a ULA IPv6.
                         // Link-local-only interfaces are idle radios, not hotspots.
                         if (address is Inet4Address && address.isSiteLocalAddress) {
                             privateAddress = true
-                            break
                         }
                         if (address is Inet6Address) {
                             val bytes = address.address
@@ -454,12 +505,16 @@ object RootRouteController {
                                 // fc00::/7 unique-local
                                 if ((first and 0xfe) == 0xfc) {
                                     privateAddress = true
-                                    break
+                                } else if (!address.isLinkLocalAddress) {
+                                    // A global IPv6 means this is a station/uplink (e.g. the
+                                    // phone is connected to another Wi-Fi hotspot), never a
+                                    // downstream tether; it must stay on the main table.
+                                    globalV6 = true
                                 }
                             }
                         }
                     }
-                    if (privateAddress) result.add(name)
+                    if (privateAddress && !globalV6) result.add(name)
                 } catch (_: Throwable) {
                 }
             }
@@ -494,16 +549,20 @@ object RootRouteController {
         hotspotJob?.cancel()
         hotspotJob = scope.launch {
             var appliedKey: String? = null
+            var lastAppliedAt = 0L
             var waitAttempts = 0
             var failures = 0
             while (isActive && hotspotActive.get() && hotspotGeneration.get() == myGen) {
                 val ifaces = detectHotspotInterfaces()
                 val key = ifaces.joinToString(" ")
-                if (appliedKey != key) {
+                val refreshDue = ifaces.isNotEmpty() &&
+                        SystemClock.elapsedRealtime() - lastAppliedAt >= HOTSPOT_REFRESH_INTERVAL_MS
+                if (appliedKey != key || refreshDue) {
                     val result = applyHotspotRules(cfg, ifaces)
                     if (result == null) return@launch
                     if (result.success) {
                         appliedKey = key
+                        lastAppliedAt = SystemClock.elapsedRealtime()
                         waitAttempts = 0
                         failures = 0
                         if (ifaces.isEmpty()) {

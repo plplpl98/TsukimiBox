@@ -8,10 +8,12 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.app.ActivityCompat
 import androidx.core.os.LocaleListCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.nekohasekai.sagernet.Key
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.SagerNet
+import io.nekohasekai.sagernet.bg.RootRouteController
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.ktx.needReload
 import io.nekohasekai.sagernet.ktx.needRestart
@@ -23,6 +25,9 @@ import io.nekohasekai.sagernet.ui.DnsSettingsActivity
 import io.nekohasekai.sagernet.ui.MainActivity
 import io.nekohasekai.sagernet.utils.Theme
 import io.nekohasekai.sagernet.utils.TvScale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Applies changes requested by the settings list.
@@ -65,7 +70,26 @@ class SettingsController(private val fragment: Fragment) {
             }
 
             Key.ROOT_TRAFFIC_TAKEOVER -> DataStore.rootTrafficTakeover = checked
-            Key.SHARE_VPN_HOTSPOT -> DataStore.shareVpnHotspot = checked
+            Key.SHARE_VPN_HOTSPOT -> if (!checked) {
+                DataStore.shareVpnHotspot = false
+            } else {
+                // Hotspot sharing is implemented with `su`; verify before persisting the
+                // switch so a non-rooted VPN-mode device gets an explanation instead of a
+                // setting that silently does nothing.
+                fragment.viewLifecycleOwner.lifecycleScope.launch {
+                    val granted = withContext(Dispatchers.IO) {
+                        RootRouteController.hasRootAccess()
+                    }
+                    if (granted) {
+                        DataStore.shareVpnHotspot = true
+                        fragment.needReload()
+                    } else {
+                        fragment.snackbar(R.string.share_vpn_hotspot_no_root).show()
+                    }
+                    host.refreshSettings()
+                }
+                return
+            }
             Key.BYPASS_LAN -> DataStore.bypassLan = checked
             Key.BYPASS_LAN_IN_CORE -> DataStore.bypassLanInCore = checked
             Key.RESOLVE_DESTINATION -> DataStore.resolveDestination = checked

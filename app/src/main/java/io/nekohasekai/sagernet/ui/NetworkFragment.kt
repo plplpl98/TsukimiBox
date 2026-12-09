@@ -70,7 +70,10 @@ class NetworkFragment : NamedFragment(R.layout.layout_network) {
         val url = IpRegion.urlFor(id, DataStore.ipRegionCustomUrl)
             ?: throw IOException(getString(R.string.ip_region_custom_url_empty))
 
-        val info = IpRegion.fetch(url, id, TIMEOUT)
+        val info = IpRegion.fetch(
+            url, id, TIMEOUT,
+            useProxy = DataStore.serviceState.started,
+        )
         return getString(
             R.string.ip_region_result,
             info.ip,

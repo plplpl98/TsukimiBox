@@ -557,6 +557,7 @@
     <string name="root_traffic_takeover_summary_root">Root モードでは AutoRedirect が全体の通信を既に取得します。このスイッチはアプリ別ブラックリストに Root が含まれる場合のみ有効です</string>
     <string name="share_vpn_hotspot">ホットスポットで VPN を共有</string>
     <string name="share_vpn_hotspot_summary">テザリング先の通信を VPN 経由で転送します（Root が必要、VPN / Root モードのみ）</string>
+    <string name="share_vpn_hotspot_no_root">テザリング共有には Root 権限が必要です。許可してから再試行してください。</string>
     <string name="cag_override">オーバーライド</string>
     <string name="override_hosts_summary">内蔵を使用 · %1$d 件</string>
     <string name="override_hosts_empty">内蔵を使用 · 未追加</string>

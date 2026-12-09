@@ -755,6 +755,7 @@
     <string name="root_traffic_takeover_summary_root">Root mode: Auto Redirect already captures global traffic; this switch only matters when the per-app blacklist contains Root</string>
     <string name="share_vpn_hotspot">Share VPN over hotspot</string>
     <string name="share_vpn_hotspot_summary">Route hotspot / USB tethering clients through the VPN (requires root; VPN or Root mode)</string>
+    <string name="share_vpn_hotspot_no_root">Root access is required to share the VPN over hotspot. Grant Root and try again.</string>
     <string name="flashlight">Flashlight</string>
     <string name="create_preferences_error">Failed to create preferences, please try again.</string>
     <string name="non_existent_outbound_warning">Warning: %1$s: A non-existent outbound was specified.</string>
